@@ -27,6 +27,7 @@ export const AUDIT_ACTIONS = [
   "SETTINGS_CHANGE",
   "SESSION_REVOKE",
   "KEY_ROTATE",
+  "BREACH_CHECK",
 ] as const;
 
 export type AuditActionName = (typeof AUDIT_ACTIONS)[number];
@@ -38,4 +39,5 @@ export const CLIENT_REPORTABLE_ACTIONS: readonly AuditActionName[] = [
   "VAULT_LOCK",
   "SECRET_REVEALED",
   "SECRET_COPIED",
+  "BREACH_CHECK",
 ];

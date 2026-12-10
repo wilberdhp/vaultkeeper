@@ -17,7 +17,6 @@ export function VaultGate({ children }: { children: React.ReactNode }) {
   const meta = useVaultStore((s) => s.meta);
   const hydrated = useVaultStore((s) => s.hydrated);
   const refreshing = useVaultStore((s) => s.refreshing);
-  const lock = useVaultStore((s) => s.lock);
   const refresh = useVaultStore((s) => s.refresh);
 
   useAutoLock(status === "unlocked" ? (meta?.autoLockMinutes ?? 5) : null);

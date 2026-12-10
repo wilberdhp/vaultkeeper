@@ -128,7 +128,12 @@ export function restorePasswordAction(
 
 // ─── Auditoría ────────────────────────────────────────────────────────────────
 
-type ClientReportableAction = "VAULT_UNLOCK" | "VAULT_LOCK" | "SECRET_REVEALED" | "SECRET_COPIED";
+type ClientReportableAction =
+  | "VAULT_UNLOCK"
+  | "VAULT_LOCK"
+  | "SECRET_REVEALED"
+  | "SECRET_COPIED"
+  | "BREACH_CHECK";
 
 export function reportVaultEvent(action: ClientReportableAction, meta?: Record<string, string>): void {
   void request("/api/v1/audit", {
@@ -136,6 +141,18 @@ export function reportVaultEvent(action: ClientReportableAction, meta?: Record<s
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action, meta }),
   }).catch(() => undefined); // fire & forget: nunca bloquea la UI ni filtra detalles
+}
+
+// ─── F3: analizador ───────────────────────────────────────────────────────────
+
+/** Consulta el rango HIBP vía proxy del servidor (k-anonymity: solo 5 chars). */
+export async function fetchPwnedRanges(prefix: string): Promise<string> {
+  const response = await request<{ ranges: string }>("/api/v1/security/pwned", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prefix }),
+  });
+  return response.ranges;
 }
 
 export async function downloadTextFile(filename: string, content: string): Promise<void> {

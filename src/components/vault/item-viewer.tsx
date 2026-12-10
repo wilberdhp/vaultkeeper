@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Eye, EyeOff, Copy, Pencil, History, Trash2 } from "lucide-react";
 import { fieldSpecs, passwordFields, type ItemType } from "@/modules/vault/item-payloads";
 import { copyWithAutoClear, deleteItem, reportVaultEvent } from "@/lib/client/api";
+import { ItemAnalysis } from "@/components/vault/item-analysis";
 import { useVaultStore } from "@/stores/vault-store";
 import { useI18n } from "@/i18n/provider";
 
@@ -163,6 +164,7 @@ export function ItemViewer({ itemId }: { itemId: string }) {
       </div>
 
       {error !== null && <p className="vk-danger text-sm">{error}</p>}
+      <ItemAnalysis itemId={item.id} />
       <p className="vk-muted text-xs">{t("viewer.revealAudit")}</p>
     </div>
   );

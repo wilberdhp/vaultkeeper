@@ -4,11 +4,15 @@ Gestor personal de contraseñas y secretos digitales (aplicación web de propiet
 
 ## Estado
 
-**Fase 2 — Dashboard y Mi Bóveda: completada (código).** Sobre los fundamentos de Fase 1 (auth Argon2id, motor criptográfico, /setup → /unlock, auditoría encadenada) se añaden: layout con sidebar colapsable e i18n es/en, dashboard con 10 indicadores reales + 4 gráficos Recharts, CRUD completo de Mi Bóveda con los 6 tipos de registro (cifrado cliente con sobre v1 + AAD por registro), versionado con diff y restauración, papelera de 24 h con purga automática, visor seguro (revelar/copiar auditados, autolimpieza del portapapeles), filtros y búsqueda local, gestor de categorías/carpetas con regla de no-vacío, y generadores de contraseñas y passphrases ES/EN con diccionarios reales verificados (EN: EFF Large, 7776 palabras; ES: diceware español, 8192 palabras = 2^13 — fuentes y licencias en `scripts/build-dictionaries.mjs`).
+**Fase 3 — Analizador: completada (código).** Sobre Fases 1–2 se añade la sección Analizador: motor zxcvbn-ts 100 % local (sin peticiones de red durante el análisis) enriquecido con el diccionario español vendido (8192 palabras) porque el paquete oficial `language-es` no existe; feedback íntegramente traducido a es/en (16 avisos + 14 sugerencias); simulador educativo de ataques con los 4 escenarios estándar; y detección de filtraciones HIBP con k-anonymity (SHA-1 local, solo viajan 5 caracteres por un proxy autenticado con `Add-Padding`, comparación local del sufijo, consentimiento explícito y auditoría `BREACH_CHECK`).
 
-Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **49/49 pruebas unitarias** (puerta criptográfica C-01…C-11 + generadores/diff/métricas) y `next build` completo (25 rutas).
+Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **67/67 pruebas unitarias** (puerta criptográfica, generadores, bóveda y analizador) y `next build` completo.
 
-Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1 y 2.
+Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1–3.
+
+## Fases anteriores
+
+**Fase 2 — Dashboard y Mi Bóveda (completada):** layout con sidebar colapsable e i18n es/en, dashboard con 10 indicadores reales + 4 gráficos Recharts, CRUD completo de Mi Bóveda con los 6 tipos de registro (cifrado cliente con sobre v1 + AAD por registro), versionado con diff y restauración, papelera de 24 h con purga automática, visor seguro (revelar/copiar auditados, autolimpieza del portapapeles), filtros y búsqueda local, gestor de categorías/carpetas con regla de no-vacío, y generadores de contraseñas y passphrases ES/EN con diccionarios reales verificados (EN: EFF Large, 7776 palabras; ES: diceware español, 8192 palabras = 2^13 — fuentes y licencias en `scripts/build-dictionaries.mjs`).
 
 ## Cómo ejecutar (desarrollo)
 

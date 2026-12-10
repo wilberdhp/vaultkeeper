@@ -155,6 +155,7 @@ enum AuditAction {
   SETTINGS_CHANGE
   SESSION_REVOKE
   KEY_ROTATE
+  BREACH_CHECK
 }
 
 enum AuditResult {

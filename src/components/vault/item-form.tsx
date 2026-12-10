@@ -2,7 +2,7 @@
 
 // F2-04 — Formulario de creación/edición de registros. Todo se cifra EN el
 // cliente (sobre v1 con AAD del registro); el servidor solo recibe ciphertext.
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { encryptToEnvelope } from "@/modules/crypto/keys";
