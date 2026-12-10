@@ -135,7 +135,9 @@ type ClientReportableAction =
   | "VAULT_LOCK"
   | "SECRET_REVEALED"
   | "SECRET_COPIED"
-  | "BREACH_CHECK";
+  | "BREACH_CHECK"
+  | "ENV_IMPORT"
+  | "ENV_EXPORT";
 
 export function reportVaultEvent(action: ClientReportableAction, meta?: Record<string, string>): void {
   void request("/api/v1/audit", {
@@ -143,6 +145,99 @@ export function reportVaultEvent(action: ClientReportableAction, meta?: Record<s
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action, meta }),
   }).catch(() => undefined); // fire & forget: nunca bloquea la UI ni filtra detalles
+}
+
+// ─── F5: entornos y variables ─────────────────────────────────────────────────
+
+export interface ProjectUpdateBody {
+  nameEnc?: string;
+  descriptionEnc?: string | null;
+  repoUrlEnc?: string | null;
+  techStackEnc?: string | null;
+  pathEnc?: string | null;
+  notesEnc?: string | null;
+}
+
+export function updateProject(id: string, body: ProjectUpdateBody): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/projects/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export interface EnvironmentBody {
+  id: string;
+  envType: "LOCAL" | "DEVELOPMENT" | "TESTING" | "STAGING" | "PRODUCTION" | "CUSTOM";
+  customNameEnc?: string;
+}
+
+export function createEnvironment(projectId: string, body: EnvironmentBody): Promise<{ id: string }> {
+  return request<{ id: string }>(`/api/v1/projects/${projectId}/environments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function renameEnvironment(id: string, customNameEnc: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/environments/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ customNameEnc }),
+  });
+}
+
+export function deleteEnvironment(id: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/environments/${id}`, { method: "DELETE" });
+}
+
+export interface EnvVarBody {
+  id: string;
+  nameEnc: string;
+  valueEnc: string;
+  descriptionEnc?: string;
+  varType?: "STRING" | "NUMBER" | "BOOLEAN" | "JSON" | "MULTI_LINE" | "URL";
+  classification?: "SECRET" | "PUBLIC_CONFIG" | "INTERNAL_CONFIG" | "OPTIONAL";
+  required?: boolean;
+}
+
+export function createEnvVar(environmentId: string, body: EnvVarBody): Promise<{ id: string }> {
+  return request<{ id: string }>(`/api/v1/environments/${environmentId}/variables`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export interface EnvVarUpdateBody {
+  nameEnc?: string;
+  valueEnc?: string;
+  descriptionEnc?: string | null;
+  varType?: "STRING" | "NUMBER" | "BOOLEAN" | "JSON" | "MULTI_LINE" | "URL";
+  classification?: "SECRET" | "PUBLIC_CONFIG" | "INTERNAL_CONFIG" | "OPTIONAL";
+  required?: boolean;
+  status?: "ACTIVE" | "ARCHIVED";
+}
+
+export function updateEnvVar(id: string, body: EnvVarUpdateBody): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/variables/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteEnvVar(id: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/variables/${id}`, { method: "DELETE" });
+}
+
+export function restoreEnvVarVersion(id: string, versionId: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/variables/${id}/restore-version`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ versionId }),
+  });
 }
 
 // ─── F3: analizador ───────────────────────────────────────────────────────────

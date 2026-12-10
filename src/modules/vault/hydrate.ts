@@ -7,6 +7,8 @@ import { parsePayload, type ItemType } from "@/modules/vault/item-payloads";
 import type { VaultBundle } from "@/types/vault";
 import type {
   DecryptedCategory,
+  DecryptedEnvironment,
+  DecryptedEnvVar,
   DecryptedFolder,
   DecryptedProject,
   DecryptedTag,
@@ -19,6 +21,8 @@ export interface HydratedVaultData {
   folders: DecryptedFolder[];
   tags: DecryptedTag[];
   projects: DecryptedProject[];
+  environments: DecryptedEnvironment[];
+  envVars: DecryptedEnvVar[];
   /** Registros que no pudieron descifrarse (dañados o AAD incorrecto). */
   corruptCount: number;
 }
@@ -97,18 +101,87 @@ export async function hydrateBundle(bundle: VaultBundle, dataKey: CryptoKey): Pr
     }
   }
 
-  // F4-05 — Proyectos (nombre cifrado; AAD con el prefijo «proj» de colecciones).
+  // F4-05/F5-01 — Proyectos: campos §10.1, todos cifrados con AAD `proj:<id>`.
   const projects: DecryptedProject[] = [];
   for (const dto of bundle.projects) {
     try {
       const aad = aadForItem({ vaultId, recordId: `proj:${dto.id}` });
       const name = await decryptFromEnvelope(dataKey, parseEnvelope(dto.nameEnc), aad);
-      projects.push({ id: dto.id, name, createdAt: new Date(dto.createdAt) });
+      const optional = async (enc: string | null): Promise<string | null> =>
+        enc === null ? null : decryptFromEnvelope(dataKey, parseEnvelope(enc), aad);
+      const [description, repoUrl, techStack, path, notes] = await Promise.all([
+        optional(dto.descriptionEnc),
+        optional(dto.repoUrlEnc),
+        optional(dto.techStackEnc),
+        optional(dto.pathEnc),
+        optional(dto.notesEnc),
+      ]);
+      projects.push({
+        id: dto.id,
+        name,
+        description,
+        repoUrl,
+        techStack,
+        path,
+        notes,
+        createdAt: new Date(dto.createdAt),
+      });
+    } catch {
+      corruptCount += 1;
+    }
+  }
+
+  // F5-02 — Entornos por proyecto (CUSTOM porta customNameEnc con AAD `env:<id>`).
+  const environments: DecryptedEnvironment[] = [];
+  for (const dto of bundle.environments) {
+    try {
+      let customName: string | null = null;
+      if (dto.customNameEnc !== null) {
+        const aad = aadForItem({ vaultId, recordId: `env:${dto.id}` });
+        customName = await decryptFromEnvelope(dataKey, parseEnvelope(dto.customNameEnc), aad);
+      }
+      environments.push({
+        id: dto.id,
+        projectId: dto.projectId,
+        envType: dto.envType,
+        customName,
+        createdAt: new Date(dto.createdAt),
+      });
+    } catch {
+      corruptCount += 1;
+    }
+  }
+
+  // F5-03 — Variables (nombre, valor y descripción SIEMPRE cifrados, AAD `var:<id>`).
+  const envVars: DecryptedEnvVar[] = [];
+  for (const dto of bundle.envVars) {
+    try {
+      const aad = aadForItem({ vaultId, recordId: `var:${dto.id}` });
+      const [name, value] = await Promise.all([
+        decryptFromEnvelope(dataKey, parseEnvelope(dto.nameEnc), aad),
+        decryptFromEnvelope(dataKey, parseEnvelope(dto.valueEnc), aad),
+      ]);
+      const description =
+        dto.descriptionEnc === null ? null : decryptFromEnvelope(dataKey, parseEnvelope(dto.descriptionEnc), aad);
+      envVars.push({
+        id: dto.id,
+        environmentId: dto.environmentId,
+        name,
+        value,
+        description: await description,
+        varType: dto.varType,
+        classification: dto.classification,
+        required: dto.required,
+        status: dto.status,
+        rotatedAt: dto.rotatedAt !== null ? new Date(dto.rotatedAt) : null,
+        createdAt: new Date(dto.createdAt),
+        updatedAt: new Date(dto.updatedAt),
+      });
     } catch {
       corruptCount += 1;
     }
   }
 
   items.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
-  return { items, categories, folders, tags, projects, corruptCount };
+  return { items, categories, folders, tags, projects, environments, envVars, corruptCount };
 }

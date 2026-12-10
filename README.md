@@ -4,13 +4,15 @@ Gestor personal de contraseñas y secretos digitales (aplicación web de propiet
 
 ## Estado
 
-**Fase 4 — Secrets Manager y Centro de Seguridad: completada (código).** Sobre Fases 1–3 se añaden: los secretos técnicos (API keys, tokens, credenciales técnicas, SSH y notas) con los campos §9 completos (proveedor, entorno, permisos, scopes — expiración y rotación viajan como metadata del item desde F0), validados con Zod por tipo y retrocompatibles; la página Secrets Manager con búsqueda, filtros y estados; el módulo de alertas puro (expiración ≤30 d, rotación >90 d, reutilizadas por valor, viejos) con score de bóveda 0–100 calculado en cliente; el Centro de Seguridad con score, desglose de factores y auditoría de configuración; el enlace secreto↔proyecto con FK `projectId`, API de proyectos cifrada (AAD de colección, no-vacío al borrar) y el gráfico «Secretos por proyecto» en el Dashboard.
+**Fase 5 — Environment Manager: completada (código).** Sobre Fases 1–4 se añade la sección Proyectos: CRUD completo §10.1 con cada campo cifrado (AAD «proj:»), entornos por proyecto (5 tipos + CUSTOM con nombre cifrado, AAD «env:») y duplicado con confirmación que genera copias independientes; variables con nombre/valor SIEMPRE cifrados (AAD «var:»), tipos y clasificaciones, editor con búsqueda/filtros/orden y duplicadas avisadas; import de `.env` 100 % local con vista previa clasificada (nuevas/iguales/diferentes/duplicadas/vacías/inválidas, gate C-12 sin ejecutar ni interpolar); export en cliente (plantilla o completo con confirmación y advertencia, el servidor jamás recibe exportaciones); comparación de entornos sin valores en claro por defecto; historial versionado de variables con restauración que genera versión nueva; e indicadores de seguridad .env que informan la antigüedad como hecho, nunca como compromiso (§10.8).
 
-Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **87/87 pruebas unitarias** y `next build` completo.
+Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **106/106 pruebas unitarias** y `next build` completo.
 
-Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1–3.
+Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1–4.
 
 ## Fases anteriores
+
+**Fase 4 — Secrets Manager y Centro de Seguridad (completada):** secretos técnicos con los campos §9 completos (proveedor, entorno, permisos, scopes — expiración y rotación como metadata del item), validados con Zod por tipo y retrocompatibles; página Secrets Manager con búsqueda, filtros y estados; módulo de alertas puro (expiración ≤30 d, rotación >90 d, reutilizadas por valor, viejos) con score de bóveda 0–100 en cliente; Centro de Seguridad con score, desglose y auditoría de configuración; enlace secreto↔proyecto con FK `projectId` y gráfico «Secretos por proyecto».
 
 **Fase 3 — Analizador (completada):** motor zxcvbn-ts 100 % local enriquecido con el diccionario español vendido (8192 palabras) porque el paquete oficial `language-es` no existe; feedback íntegramente traducido a es/en (16 avisos + 14 sugerencias); simulador educativo de ataques con los 4 escenarios estándar; y detección de filtraciones HIBP con k-anonymity (SHA-1 local, solo viajan 5 caracteres por un proxy autenticado con `Add-Padding`, comparación local del sufijo, consentimiento explícito y auditoría `BREACH_CHECK`).
 

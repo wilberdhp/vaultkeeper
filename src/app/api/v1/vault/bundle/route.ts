@@ -34,7 +34,10 @@ export async function GET(): Promise<Response> {
         categories: { orderBy: { sortOrder: "asc" } },
         folders: { orderBy: { createdAt: "asc" } },
         tags: { orderBy: { nameEnc: "asc" } },
-        projects: { orderBy: { createdAt: "asc" } },
+        projects: {
+          orderBy: { createdAt: "asc" },
+          include: { environments: { orderBy: { createdAt: "asc" }, include: { variables: { orderBy: { createdAt: "asc" } } } } },
+        },
         versions: { orderBy: { createdAt: "desc" } },
       },
     });
@@ -93,7 +96,9 @@ export async function GET(): Promise<Response> {
       })),
       versions: vault.versions.map((version) => ({
         id: version.id,
-        vaultItemId: version.vaultItemId ?? "",
+        vaultItemId: version.vaultItemId,
+        parentType: version.parentType,
+        envVarId: version.envVarId,
         versionNo: version.versionNo,
         changeReason: version.changeReason,
         titleEnc: version.titleEnc,
@@ -104,9 +109,41 @@ export async function GET(): Promise<Response> {
       projects: vault.projects.map((project) => ({
         id: project.id,
         nameEnc: project.nameEnc,
+        descriptionEnc: project.descriptionEnc,
+        repoUrlEnc: project.repoUrlEnc,
+        techStackEnc: project.techStackEnc,
+        pathEnc: project.pathEnc,
+        notesEnc: project.notesEnc,
         createdAt: project.createdAt.toISOString(),
       })),
-      envVars: [],
+      environments: vault.projects.flatMap((project) =>
+        project.environments.map((environment) => ({
+          id: environment.id,
+          projectId: environment.projectId,
+          envType: environment.envType,
+          customNameEnc: environment.customNameEnc,
+          createdAt: environment.createdAt.toISOString(),
+        })),
+      ),
+      envVars: vault.projects.flatMap((project) =>
+        project.environments.flatMap((environment) =>
+          environment.variables.map((variable) => ({
+            id: variable.id,
+            environmentId: variable.environmentId,
+            nameEnc: variable.nameEnc,
+            valueEnc: variable.valueEnc,
+            descriptionEnc: variable.descriptionEnc,
+            varType: variable.varType,
+            classification: variable.classification,
+            required: variable.required,
+            status: variable.status as "ACTIVE" | "ARCHIVED",
+            rotatedAt: variable.rotatedAt?.toISOString() ?? null,
+            keyId: variable.keyId,
+            createdAt: variable.createdAt.toISOString(),
+            updatedAt: variable.updatedAt.toISOString(),
+          })),
+        ),
+      ),
     };
     return jsonOk(bundle);
   } catch (error) {

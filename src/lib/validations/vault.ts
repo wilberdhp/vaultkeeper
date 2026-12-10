@@ -25,7 +25,15 @@ export const rotatePasswordSchema = z.object({
 });
 
 export const clientAuditEventSchema = z.object({
-  action: z.enum(["VAULT_UNLOCK", "VAULT_LOCK", "SECRET_REVEALED", "SECRET_COPIED"]),
+  action: z.enum([
+    "VAULT_UNLOCK",
+    "VAULT_LOCK",
+    "SECRET_REVEALED",
+    "SECRET_COPIED",
+    "BREACH_CHECK",
+    "ENV_IMPORT",
+    "ENV_EXPORT",
+  ]),
   meta: z.record(z.string(), z.string().max(64)).optional(),
 });
 
@@ -72,6 +80,57 @@ export const createNamedCollectionSchema = z.object({
 export const renameNamedCollectionSchema = z.object({
   nameEnc: envelopeSchema,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+});
+
+// ─── Fase 5 — Environment Manager ────────────────────────────────────────────
+
+const optionalEnvelope = envelopeSchema.nullable().optional();
+
+/** §10.1 — campos del proyecto. Todos los textos viajan cifrados. */
+export const projectExtraSchema = z.object({
+  descriptionEnc: optionalEnvelope,
+  repoUrlEnc: optionalEnvelope,
+  techStackEnc: optionalEnvelope,
+  pathEnc: optionalEnvelope,
+  notesEnc: optionalEnvelope,
+});
+
+export const updateProjectSchema = projectExtraSchema.extend({
+  nameEnc: optionalEnvelope,
+});
+
+export const createEnvironmentSchema = z.object({
+  id: z.string().uuid(),
+  envType: z.enum(["LOCAL", "DEVELOPMENT", "TESTING", "STAGING", "PRODUCTION", "CUSTOM"]),
+  customNameEnc: optionalEnvelope,
+});
+
+export const updateEnvironmentSchema = z.object({
+  customNameEnc: optionalEnvelope,
+});
+
+export const createEnvVarSchema = z.object({
+  id: z.string().uuid(),
+  nameEnc: envelopeSchema,
+  valueEnc: envelopeSchema,
+  descriptionEnc: optionalEnvelope,
+  varType: z.enum(["STRING", "NUMBER", "BOOLEAN", "JSON", "MULTI_LINE", "URL"]).default("STRING"),
+  classification: z.enum(["SECRET", "PUBLIC_CONFIG", "INTERNAL_CONFIG", "OPTIONAL"]).default("SECRET"),
+  required: z.boolean().default(false),
+});
+
+export const updateEnvVarSchema = z.object({
+  nameEnc: optionalEnvelope,
+  valueEnc: optionalEnvelope,
+  descriptionEnc: optionalEnvelope,
+  varType: z.enum(["STRING", "NUMBER", "BOOLEAN", "JSON", "MULTI_LINE", "URL"]).optional(),
+  classification: z.enum(["SECRET", "PUBLIC_CONFIG", "INTERNAL_CONFIG", "OPTIONAL"]).optional(),
+  required: z.boolean().optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+export const restoreEnvVarVersionSchema = z.object({
+  versionId: z.string().min(1).max(40),
 });
 
 /** Contraseñas maestras: política mínima de SECURITY.md (T5): ≥ 12 caracteres. */
