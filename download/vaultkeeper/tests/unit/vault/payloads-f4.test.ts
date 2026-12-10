@@ -9,11 +9,15 @@ describe("payloads §9 (F4-02)", () => {
     expect(() => parsePayload("API_KEY", JSON.stringify(legacy))).not.toThrow();
   });
 
-  it("defaultPayload incluye los campos §9 como cadenas vacías", () => {
+  it("defaultPayload: campos §9 vacíos y environment sin valor inválido (F7: fix de bug F2)", () => {
     const dp = defaultPayload("API_KEY");
     expect(dp).toHaveProperty("provider", "");
     expect(dp).toHaveProperty("scopes", "");
-    expect(dp).toHaveProperty("environment", "");
+    // environment es un ENUM opcional: el estado inicial válido es undefined,
+    // no "" (que violaría el propio esquema y corrompería el item al hidratar).
+    expect(dp.environment).toBeUndefined();
+    // y el default resultante debe cumplir el esquema de su tipo
+    expect(() => parsePayload("API_KEY", JSON.stringify(dp))).not.toThrow();
   });
 
   it("acepta un payload completo de API_KEY con §9", () => {

@@ -22,5 +22,52 @@ jobs:
         run: npm run lint
       - name: Typecheck (strict)
         run: npm run typecheck
-      - name: Pruebas unitarias (puerta criptográfica C-01…C-05, C-11)
-        run: npm test
+      - name: Pruebas unitarias + cobertura de módulos críticos ≥ 90 % (F7-02)
+        run: npm run test:coverage
+      - name: Política de dependencias §6 — npm audit sin altos (F7-04)
+        run: npm audit --audit-level=high
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vaultkeeper
+          POSTGRES_PASSWORD: vaultkeeper-ci
+          POSTGRES_DB: vaultkeeper_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vaultkeeper"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://vaultkeeper:vaultkeeper-ci@localhost:5432/vaultkeeper_ci
+      BETTER_AUTH_SECRET: ci-secret-0123456789abcdef0123456789abcdef
+      E2E_START_SERVER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Migraciones en BD de pruebas
+        run: npx prisma migrate deploy
+      - name: Build de producción
+        run: npx next build
+      - name: Suite e2e Playwright (auth, unlock, CRUD, export, .env, restauración)
+        run: npx playwright install --with-deps chromium && npx playwright test
+      - name: Verificación de cabeceras de seguridad post-deploy (F7-03)
+        run: |
+          npx next start -p 3100 &
+          sleep 6
+          node scripts/check-headers.mjs http://127.0.0.1:3100
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

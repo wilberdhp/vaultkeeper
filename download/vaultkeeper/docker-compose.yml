@@ -1,12 +1,14 @@
-# PostgreSQL 16 para desarrollo local (docs/DEVELOPMENT.md F1-02).
-# Uso: docker compose up -d   |   DATABASE_URL en .env (ver .env.example)
+# PostgreSQL 16 + app de producción (docs/DEVELOPMENT.md F1-02, F7-03).
+# Desarrollo: `docker compose up -d db`   |   Despliegue: `docker compose up -d --build`
+# Los secretos llegan del entorno (SEC-16); db.yml de desarrollo usa la
+# contraseña local vaultkeeper_dev, la app exige BETTER_AUTH_SECRET fuerte.
 services:
   db:
     image: postgres:16-alpine
     container_name: vaultkeeper-db
     environment:
       POSTGRES_USER: vaultkeeper
-      POSTGRES_PASSWORD: vaultkeeper_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vaultkeeper_dev}
       POSTGRES_DB: vaultkeeper
     ports:
       - "5432:5432"
@@ -17,6 +19,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://vaultkeeper:${POSTGRES_PASSWORD:-vaultkeeper_dev}@db:5432/vaultkeeper
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?define BETTER_AUTH_SECRET (≥32 bytes aleatorios) en el entorno}
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:3000:3000"
+    # F7-03: servir bajo HTTPS con proxy frontal (Caddy/Traefik/nginx) según
+    # docs/DEPLOYMENT.md; la app escucha solo en localhost del host.
 
 volumes:
   vaultkeeper_pgdata:

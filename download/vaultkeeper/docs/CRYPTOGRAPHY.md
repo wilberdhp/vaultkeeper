@@ -289,3 +289,24 @@ Este equilibrio minimiza los metadatos expuestos (requisito 14.4) sin impedir la
 | C-12 | dotenv round-trip | Import→export de `.env` con valores multilínea, comillas, `#`, espacios y `=` preserva bytes idénticos |
 
 **Regla de avance**: la Fase 1 no implementa almacenamiento real de secretos hasta que C-01…C-10 pasen en CI. Los tests usan exclusivamente datos ficticios.
+
+## 15. Secretos verificados antes del desbloqueo (F6) y formato backup v1 (F6-04/05)
+
+**Clave de servidor (`src/lib/server-key.ts`)**: HKDF-SHA-256 (extract→expand) sobre
+`BETTER_AUTH_SECRET` → AES-256-GCM. Cifra en reposo dos metadatos que el servidor debe
+leer SIN la VDK: el secreto TOTP (`user.totpSecretEnc`) y el nombre de dispositivo
+(`Device.nameEnc`). Alcance estricto: jamás se aplica a datos de bóveda (esos usan la
+VDK del cliente con AAD de registro). El TOTP se implementa manualmente (RFC 6238,
+HMAC-SHA-1, 6 dígitos, ventana ±1, comparación en tiempo constante) y el secreto se
+valida con los vectores del RFC; el plugin two-factor de better-auth se descartó
+porque almacena el secreto en claro (DATABASE.md §1.1).
+
+**Formato de backup/export v1 (`src/modules/backup/format.ts`)**: contenedor
+`vaultkeeper-backup` versión 1 con `kdf` Argon2id completo (m=46 MiB, t=1, p=1, salt de
+128 bits), `payloadEnc` (sobre v1 con AAD fijo «backup:v1»), `checksum` SHA-256 del
+payload EN CLARO (integridad al restaurar) e `itemCount`. La contraseña de backup es
+DEDICADA e independiente de la maestra: el cliente re-cifra el estado descifrado en
+memoria con Argon2id+AES-256-GCM y la maestra jamás participa ni viaja (C-10, probado
+e2e). La importación valida formato/versión/checksum y planifica conflictos antes de
+aplicar (`merge.ts`, matching por nombre normalizado); el CSV opcional viaja en claro
+solo con doble confirmación y restringido a CREDENTIAL/SECURE_NOTE.

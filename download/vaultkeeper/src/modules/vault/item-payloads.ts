@@ -146,20 +146,23 @@ export const secretValueFields: Record<ItemType, string | null> = {
   SECURE_NOTE: null,
 };
 
-export type ItemPayload = Record<string, string | number>;
+export type ItemPayload = Record<string, string | number | undefined>;
 
 export function defaultPayload(type: ItemType): ItemPayload {
   switch (type) {
     case "CREDENTIAL":
       return { username: "", password: "", url: "", notes: "" };
+    // F7 — corrección (bug F2): `environment` es un ENUM opcional; empezar en
+    // "" violaba el propio esquema y podía guardar items corruptos al
+    // hidratar. `undefined` (clave ausente tras el parse) es el estado válido.
     case "API_KEY":
-      return { service: "", provider: "", baseUrl: "", environment: "", scopes: "", key: "", notes: "" };
+      return { service: "", provider: "", baseUrl: "", environment: undefined, scopes: "", key: "", notes: "" };
     case "TOKEN":
-      return { token: "", service: "", provider: "", environment: "", scopes: "", notes: "" };
+      return { token: "", service: "", provider: "", environment: undefined, scopes: "", notes: "" };
     case "TECH_CREDENTIAL":
-      return { host: "", port: 22, user: "", password: "", provider: "", environment: "", permissions: "", notes: "" };
+      return { host: "", port: 22, user: "", password: "", provider: "", environment: undefined, permissions: "", notes: "" };
     case "SSH_KEY":
-      return { publicKey: "", privateKey: "", passphrase: "", environment: "", permissions: "", notes: "" };
+      return { publicKey: "", privateKey: "", passphrase: "", environment: undefined, permissions: "", notes: "" };
     case "SECURE_NOTE":
       return { text: "" };
   }

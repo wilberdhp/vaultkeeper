@@ -642,3 +642,14 @@ Notas del esquema:
 | Session | Expirada/revocada | Purga > 30 días |
 | SecurityAudit | Indefinida (app personal) | Exportable; borrado manual solo con confirmación destructiva |
 | Backup (metadatos) | Hasta confirmación de restauración o borrado manual | DELETE físico |
+
+## 9. Notas de las fases finales (F6/F7)
+
+**Migración 5 (F6):** `user.totpSecretEnc TEXT` y `user.preferences JSONB`. El secreto
+TOTP se guarda cifrado en reposo con una clave de SERVIDOR (HKDF-SHA-256 sobre
+`BETTER_AUTH_SECRET`, ver CRYPTOGRAPHY.md §15): el login necesita verificar el segundo
+factor antes del desbloqueo, por lo que no puede depender de la VDK del cliente. Nunca
+viaja al navegador ni se registra en claro; `preferences` solo contiene datos de UI
+(tema/idioma/notificaciones). La tabla `Device` (fingerprint SHA-256 de UA, nombre
+cifrado con la misma clave de servidor, `trusted` manual) se registra desde el hook de
+creación de sesión (F6-02).

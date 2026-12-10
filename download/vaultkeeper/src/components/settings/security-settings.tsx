@@ -4,13 +4,16 @@
 // la misma VDK), regeneración de la clave de recuperación (muestra una vez)
 // y MFA TOTP (setup con QR + verificación + desactivación con código).
 import { useState } from "react";
-import QRCode from "qrcode";
 import { rotateMasterPassword, rotateRecoveryKey, WrongMasterPasswordError } from "@/modules/crypto/vault-flows";
 import { parseWrappedKey, serializeWrappedKey } from "@/modules/crypto/keys";
 import { ApiError, fetchTotpStatus, totpSetup, totpVerify, totpDisable, reportVaultEvent, restorePasswordAction } from "@/lib/client/api";
 import { validateMasterPasswordStrength } from "@/lib/validations/vault";
 import { useVaultStore } from "@/stores/vault-store";
 import { useI18n } from "@/i18n/provider";
+
+// F7-05 — QRCode se carga bajo demanda: solo al iniciar el flujo TOTP (el
+// first-load de /settings no incluye la librería hasta que se necesita).
+const loadQrcode = async (): Promise<typeof import("qrcode")> => await import("qrcode");
 
 export function SecuritySettings() {
   const { t } = useI18n();
@@ -123,6 +126,7 @@ export function SecuritySettings() {
       const { secret, otpauthUri } = await totpSetup();
       setTotpSecret(secret);
       setTotpUri(otpauthUri);
+      const QRCode = await loadQrcode();
       setTotpQr(await QRCode.toDataURL(otpauthUri, { width: 192, margin: 1 }));
       setTotpState("qr");
     } catch {
