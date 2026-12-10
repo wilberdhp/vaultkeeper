@@ -1,0 +1,29 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Entorno — nunca commitear secretos (docs/SECURITY.md SEC-16)
+.env
+.env.*
+!.env.example
+
+# Prisma
+prisma/dev.db
+prisma/*.db
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Sistema y editor
+.DS_Store
+*.log
+.idea/
+.vscode/

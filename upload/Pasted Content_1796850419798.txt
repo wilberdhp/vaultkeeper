@@ -1,0 +1,1416 @@
+# V A U L T K E E P E R
+## Prompt maestro para el desarrollo de una aplicación personal de gestión de contraseñas y secretos digitales
+
+Actúa como un **arquitecto de software senior, ingeniero Full Stack y especialista en ciberseguridad y criptografía aplicada**.
+
+Tu objetivo es diseñar y desarrollar una aplicación web completa denominada provisionalmente **VaultKeeper**, destinada a gestionar de forma segura contraseñas, credenciales, API Keys, tokens, variables de entorno y otros secretos digitales.
+
+No desarrolles únicamente una interfaz visual. Construye una aplicación funcional, con backend, persistencia de datos, autenticación, cifrado, gestión de secretos y una experiencia de usuario profesional.
+
+La seguridad debe ser el requisito arquitectónico principal de todo el proyecto.
+
+---
+
+# 1. Descripción del proyecto
+
+VaultKeeper será una aplicación web privada que funcionará como un centro personal de administración de credenciales y seguridad digital.
+
+La aplicación tendrá tres pilares fundamentales:
+
+1. **Password Manager:** almacenamiento, organización y administración de contraseñas.
+2. **Security Center:** análisis de seguridad, detección de vulnerabilidades y recomendaciones.
+3. **Secrets Manager:** administración de API Keys, tokens, credenciales técnicas, claves SSH y variables de entorno.
+
+El sistema permitirá:
+
+- Guardar y organizar credenciales.
+- Generar contraseñas seguras y frases de contraseña.
+- Analizar la fortaleza de las contraseñas.
+- Simular diferentes escenarios de ataques.
+- Detectar contraseñas repetidas y comprometidas.
+- Administrar API Keys y tokens.
+- Gestionar variables de entorno de diferentes proyectos.
+- Generar e importar archivos `.env`.
+- Crear y restaurar copias de seguridad cifradas.
+- Consultar el historial de actividad.
+- Controlar las sesiones y dispositivos autorizados.
+- Consultar el estado general de seguridad.
+
+## Modelo de acceso
+
+La primera versión estará destinada a un único propietario.
+
+Requisitos:
+
+- Sin registro público.
+- Sin gestión de múltiples usuarios.
+- Sin planes de suscripción.
+- Sin funcionalidades sociales.
+- Acceso restringido mediante autenticación segura.
+- El propietario será el único autorizado para administrar la bóveda.
+
+La arquitectura debe permitir futuras ampliaciones, pero no implementar complejidad innecesaria de multitenancy en la primera versión.
+
+---
+
+# 2. Stack tecnológico
+
+Utiliza las siguientes tecnologías:
+
+## Frontend
+
+- Next.js con App Router.
+- React.
+- TypeScript en modo estricto.
+- Tailwind CSS.
+- shadcn/ui.
+- Lucide Icons.
+- Geist como tipografía principal.
+- Recharts para gráficos y estadísticas.
+
+## Backend
+
+- Next.js Route Handlers y Server Actions cuando corresponda.
+- TypeScript.
+- Prisma ORM.
+- PostgreSQL.
+- Zod para validaciones.
+- Una librería de autenticación mantenida y adecuada para producción.
+
+No dupliques lógica de negocio entre Route Handlers y Server Actions. Centraliza la lógica de dominio en servicios.
+
+## Seguridad y criptografía
+
+- Argon2id para derivación de claves.
+- AES-256-GCM para cifrado autenticado.
+- Web Crypto API para operaciones criptográficas compatibles.
+- Generación de números aleatorios criptográficamente seguros.
+- WebAuthn / Passkeys como opción de autenticación avanzada.
+- TOTP para autenticación multifactor.
+- Cookies HttpOnly, Secure y SameSite.
+- Content Security Policy.
+
+Utiliza implementaciones criptográficas mantenidas y reconocidas. No implementes algoritmos criptográficos desde cero.
+
+## Herramientas adicionales
+
+- React Hook Form.
+- TanStack Query cuando aporte valor.
+- Vitest para pruebas unitarias.
+- Playwright para pruebas end-to-end.
+- ESLint.
+- Prettier.
+- Docker Compose para desarrollo local de PostgreSQL.
+
+---
+
+# 3. Diseño y experiencia de usuario
+
+Diseña una interfaz profesional, minimalista y moderna.
+
+## Dirección visual
+
+Utilizar un tema oscuro como predeterminado.
+
+Paleta de colores:
+
+- Fondo principal: #0B1120.
+- Fondo secundario: #111827.
+- Paneles: #172033.
+- Azul principal: #2563EB.
+- Azul secundario: #3B82F6.
+- Verde: #10B981.
+- Amarillo: #F59E0B.
+- Rojo: #EF4444.
+- Texto principal: #F9FAFB.
+- Texto secundario: #94A3B8.
+
+## Componentes visuales
+
+- Sidebar de navegación.
+- Dashboard con tarjetas estadísticas.
+- Tablas modernas.
+- Formularios organizados.
+- Modales para crear y editar registros.
+- Alertas y notificaciones.
+- Gráficos interactivos.
+- Indicadores de seguridad.
+- Skeleton loaders.
+- Estados vacíos.
+- Confirmaciones para acciones destructivas.
+
+## Experiencia de usuario
+
+La interfaz debe ser completamente responsive.
+
+Utiliza componentes reutilizables y mantén una jerarquía visual consistente.
+
+Los secretos deben mostrarse ocultos por defecto.
+
+Cada acción de copiar o revelar un secreto debe requerir una interacción explícita.
+
+Incluye estados de carga, errores y confirmaciones. No dejes botones decorativos que aparenten funcionalidades inexistentes.
+
+---
+
+# 4. Estructura de navegación
+
+La aplicación tendrá las siguientes secciones:
+
+1. Dashboard.
+2. Mi Bóveda.
+3. Generador de Contraseñas.
+4. Analizador de Contraseñas.
+5. Secrets Manager.
+6. Centro de Seguridad.
+7. Actividad.
+8. Configuración.
+
+Secrets Manager tendrá subsecciones:
+
+- API Keys.
+- Tokens.
+- Credenciales técnicas.
+- Variables de entorno.
+- Claves SSH.
+- Notas técnicas.
+
+---
+
+# 5. Módulo: Dashboard
+
+Crear un dashboard que permita conocer rápidamente el estado de la bóveda.
+
+## Tarjetas estadísticas
+
+Mostrar:
+
+- Total de contraseñas.
+- Total de API Keys.
+- Total de tokens.
+- Total de proyectos registrados.
+- Total de variables de entorno.
+- Contraseñas débiles.
+- Contraseñas repetidas.
+- Secretos comprometidos.
+- Credenciales próximas a expirar.
+- Índice general de seguridad.
+
+## Gráficos
+
+Implementar:
+
+**Distribución de credenciales**
+
+Mostrar credenciales clasificadas por categoría.
+
+**Fortaleza de contraseñas**
+
+Mostrar la proporción de contraseñas:
+
+- Muy fuertes.
+- Fuertes.
+- Medias.
+- Débiles.
+- Comprometidas.
+
+**Actividad de la bóveda**
+
+Mostrar las últimas operaciones realizadas.
+
+**Proyectos y secretos**
+
+Mostrar la distribución de variables de entorno y secretos técnicos por proyecto.
+
+## Panel de recomendaciones
+
+Mostrar recomendaciones dinámicas:
+
+- Cambiar contraseñas débiles.
+- Revisar contraseñas repetidas.
+- Actualizar API Keys.
+- Revisar tokens próximos a expirar.
+- Habilitar MFA en servicios que lo permitan.
+- Revisar copias de seguridad.
+
+Los indicadores deben calcularse a partir de los datos reales de la aplicación, no utilizar números ficticios.
+
+---
+
+# 6. Módulo: Mi Bóveda
+
+Implementar el gestor principal de credenciales.
+
+## Categorías
+
+Permitir organizar:
+
+- Cuentas web.
+- Redes sociales.
+- Correos electrónicos.
+- Servicios cloud.
+- Plataformas de desarrollo.
+- Bancos y servicios financieros.
+- Aplicaciones.
+- Servidores.
+- Bases de datos.
+- Otros.
+
+Permitir crear categorías personalizadas.
+
+## Información de cada credencial
+
+Cada registro podrá contener:
+
+- Nombre del servicio.
+- URL.
+- Nombre de usuario.
+- Correo electrónico.
+- Contraseña.
+- Descripción.
+- Categoría.
+- Etiquetas.
+- Notas privadas.
+- Secreto TOTP opcional.
+- Fecha de creación.
+- Fecha de modificación.
+- Fecha del último cambio de contraseña.
+
+## Funcionalidades
+
+- Crear credenciales.
+- Consultar credenciales.
+- Editar.
+- Eliminar.
+- Favoritos.
+- Buscador.
+- Filtros.
+- Carpetas personalizadas.
+- Etiquetas.
+- Mostrar u ocultar contraseñas.
+- Copiar usuarios y contraseñas.
+- Abrir el sitio web asociado.
+- Historial de versiones.
+- Detección de duplicados.
+
+## Buscador
+
+Implementar búsqueda por:
+
+- Nombre.
+- Categoría.
+- Usuario.
+- URL.
+- Etiquetas.
+
+Para mantener el modelo Zero-Knowledge, la búsqueda sobre información cifrada debe realizarse localmente después de desbloquear la bóveda.
+
+---
+
+# 7. Módulo: Generador de Contraseñas
+
+Crear una herramienta independiente para generar contraseñas seguras.
+
+## Modo 1: Contraseña aleatoria
+
+Configuraciones:
+
+- Longitud configurable entre 8 y 128 caracteres.
+- Mayúsculas.
+- Minúsculas.
+- Números.
+- Símbolos.
+- Exclusión de caracteres ambiguos.
+- Generación individual o múltiple.
+
+Establecer 16 caracteres como longitud inicial predeterminada.
+
+Mostrar:
+
+- Contraseña generada.
+- Longitud.
+- Fortaleza estimada.
+- Entropía estimada.
+- Botón de copiar.
+- Botón de regenerar.
+- Botón para guardar directamente en la bóveda.
+
+La generación debe utilizar un CSPRNG mediante APIs criptográficas del navegador, nunca Math.random().
+
+Evita sesgos en la selección de caracteres.
+
+## Modo 2: Generador de Passphrases
+
+Generar frases mediante combinaciones de palabras.
+
+Ejemplo:
+
+Bosque-Cobre-Luna-Camino-84
+
+Opciones:
+
+- Número de palabras.
+- Separador.
+- Mayúsculas.
+- Números.
+- Símbolos.
+- Idioma.
+- Mostrar estimación de seguridad.
+
+Incluir inicialmente español e inglés.
+
+Utilizar un diccionario adecuado y selección criptográficamente segura de palabras.
+
+---
+
+# 8. Módulo: Analizador de Contraseñas
+
+Desarrollar un analizador de seguridad.
+
+## Analizador individual
+
+Permitir introducir una contraseña para evaluarla localmente.
+
+Mostrar:
+
+- Fortaleza.
+- Longitud.
+- Entropía estimada.
+- Patrones detectados.
+- Repeticiones.
+- Secuencias.
+- Palabras comunes.
+- Sustituciones predecibles.
+- Recomendaciones.
+
+Utilizar una biblioteca de evaluación de contraseñas reconocida y mantenida, como zxcvbn o una alternativa equivalente.
+
+Nunca transmitir las contraseñas introducidas a servidores externos ni guardarlas en logs.
+
+## Simulador de ataques
+
+Crear un apartado educativo con simulaciones matemáticas de:
+
+1. Fuerza bruta.
+2. Ataques de diccionario.
+3. Ataques híbridos.
+4. Ataques basados en patrones.
+5. Credential stuffing.
+
+Mostrar:
+
+- Modelo de ataque.
+- Suposiciones utilizadas.
+- Cantidad estimada de intentos.
+- Velocidad de intentos configurada.
+- Tiempo estimado.
+- Nivel de vulnerabilidad.
+- Recomendaciones.
+
+Permitir modificar los parámetros de simulación.
+
+Aclarar que los tiempos son aproximaciones y dependen del hardware, el algoritmo de hashing y el contexto de ataque.
+
+No ejecutar ataques reales ni realizar pruebas de credenciales contra servicios externos.
+
+## Comprobación de filtraciones
+
+Integrar opcionalmente Have I Been Pwned mediante su API Pwned Passwords y el método k-anonymity.
+
+La contraseña se procesará localmente.
+
+Enviar exclusivamente el prefijo de cinco caracteres de su hash SHA-1 y efectuar la comparación final localmente.
+
+No enviar contraseñas, hashes completos ni identificadores de las credenciales.
+
+La consulta debe ser voluntaria y explicar qué información sale del dispositivo.
+
+## Auditoría completa de la bóveda
+
+Analizar todas las credenciales y detectar:
+
+- Contraseñas débiles.
+- Contraseñas reutilizadas.
+- Contraseñas similares.
+- Contraseñas comprometidas.
+- Credenciales antiguas.
+- Servicios sin MFA.
+
+Toda evaluación que pueda hacerse localmente debe realizarse en el cliente.
+
+---
+
+# 9. Módulo: Secrets Manager
+
+Este módulo administrará secretos técnicos utilizados en proyectos de desarrollo y servicios digitales.
+
+Debe funcionar como un gestor centralizado de secretos, con clasificación, búsqueda, control de versiones y seguimiento de expiraciones.
+
+## 9.1 API Keys
+
+Permitir registrar:
+
+- OpenAI API Keys.
+- GitHub Tokens.
+- Cloudflare API Tokens.
+- Vercel Tokens.
+- Railway Tokens.
+- Supabase Keys.
+- Firebase Credentials.
+- Otras APIs.
+
+Campos:
+
+- Nombre.
+- Proveedor.
+- Tipo de secreto.
+- Valor.
+- Descripción.
+- Proyecto relacionado.
+- Entorno.
+- Permisos.
+- Fecha de creación.
+- Fecha de expiración.
+- Última rotación.
+- Etiquetas.
+- Notas.
+
+Funciones:
+
+- Copiar.
+- Mostrar.
+- Ocultar.
+- Editar.
+- Eliminar.
+- Buscar.
+- Filtrar.
+- Historial de versiones.
+- Alertas de expiración.
+- Recordatorios de rotación.
+
+## 9.2 Tokens
+
+Soportar:
+
+- JWT.
+- OAuth Access Tokens.
+- Refresh Tokens.
+- Personal Access Tokens.
+- Client ID.
+- Client Secret.
+- Session Tokens.
+
+Permitir almacenar información sobre scopes, privilegios y proveedor.
+
+No intentar validar todos los tokens mediante servicios externos. Las comprobaciones deben depender del formato y del proveedor.
+
+## 9.3 Credenciales técnicas
+
+Soportar:
+
+- SSH Private Keys.
+- Database Credentials.
+- Connection Strings.
+- SMTP Credentials.
+- Cloud Credentials.
+- Otros secretos técnicos.
+
+Las claves privadas deberán estar cifradas como cualquier otro secreto.
+
+## 9.4 Notas técnicas seguras
+
+Permitir guardar información confidencial relacionada con proyectos.
+
+Campos:
+
+- Título.
+- Contenido.
+- Proyecto.
+- Categoría.
+- Etiquetas.
+- Fecha de creación.
+- Fecha de modificación.
+
+Todo el contenido deberá permanecer cifrado.
+
+---
+
+# 10. Módulo: Variables de entorno (.env Manager)
+
+Esta es una funcionalidad fundamental de Secrets Manager.
+
+Crear un administrador de variables de entorno para centralizar las configuraciones de mis proyectos de desarrollo.
+
+No debe ser solamente un editor de archivos `.env`, sino un sistema de administración de configuraciones y secretos por proyecto y entorno.
+
+## 10.1 Gestión de proyectos
+
+Permitir crear proyectos.
+
+Campos:
+
+- Nombre del proyecto.
+- Descripción.
+- URL del repositorio.
+- Tecnología.
+- Ruta o referencia del proyecto.
+- Fecha de creación.
+- Etiquetas.
+- Notas.
+
+Ejemplos:
+
+- Personal Portfolio.
+- TechFusion Plus.
+- Career Profile.
+- Aplicación de gestión.
+- Proyecto API.
+
+## 10.2 Gestión de entornos
+
+Cada proyecto podrá tener varios entornos independientes:
+
+- Local.
+- Development.
+- Testing.
+- Staging.
+- Production.
+- Custom.
+
+No compartir automáticamente las variables entre entornos.
+
+Permitir duplicar configuraciones como punto de partida, solicitando confirmación y manteniendo independencia entre los registros.
+
+## 10.3 Gestión de variables
+
+Cada variable tendrá:
+
+- Nombre de la variable.
+- Valor.
+- Descripción.
+- Tipo.
+- Proyecto.
+- Entorno.
+- Clasificación.
+- Estado.
+- Fecha de creación.
+- Fecha de modificación.
+- Fecha de rotación.
+
+Ejemplos:
+
+DATABASE_URL
+JWT_SECRET
+NEXTAUTH_SECRET
+OPENAI_API_KEY
+SUPABASE_URL
+SUPABASE_SERVICE_ROLE_KEY
+REDIS_URL
+SMTP_PASSWORD
+
+Clasificar las variables en:
+
+- Secretas.
+- Configuración pública.
+- Configuración interna.
+- Variables opcionales.
+
+Aunque una variable no se clasifique como secreta, guardar el valor cifrado por defecto.
+
+## 10.4 Editor de variables
+
+Implementar una interfaz que permita:
+
+- Crear variables.
+- Editar variables.
+- Eliminar variables.
+- Duplicar variables.
+- Mostrar y ocultar valores.
+- Copiar valores.
+- Buscar por nombre.
+- Filtrar por categoría.
+- Ordenar.
+- Detectar nombres duplicados.
+- Marcar variables obligatorias.
+- Añadir descripciones y comentarios.
+
+Permitir trabajar tanto en vista de tabla como en vista de editor.
+
+Para valores multilínea, conservar correctamente saltos de línea y caracteres especiales.
+
+## 10.5 Gestión de archivos .env
+
+Implementar las siguientes operaciones:
+
+**Importar archivos:**
+
+- .env
+- .env.local
+- .env.development
+- .env.production
+- .env.example
+- Otros nombres compatibles con el formato dotenv.
+
+El procesamiento debe realizarse localmente en el navegador.
+
+Analizar el contenido y mostrar una vista previa antes de importar.
+
+Detectar:
+
+- Variables duplicadas.
+- Variables vacías.
+- Variables inválidas.
+- Variables que ya existen.
+- Diferencias respecto a la configuración actual.
+
+No ejecutar el contenido importado. No interpretar expresiones como código ni evaluar interpolaciones.
+
+**Exportar archivos:**
+
+Permitir generar:
+
+- .env
+- .env.local
+- .env.development
+- .env.production
+- .env.example
+
+La exportación deberá permitir seleccionar variables individualmente o exportar todas las variables de un entorno.
+
+Ofrecer dos modalidades:
+
+1. Exportación completa con valores reales.
+2. Exportación de plantilla con valores ocultos o placeholders.
+
+La exportación con valores reales requiere que la bóveda esté desbloqueada y una confirmación explícita del usuario.
+
+Advertir que un archivo `.env` exportado contiene información sensible y no debe subirse a GitHub ni compartirse públicamente.
+
+No almacenar las exportaciones en el servidor.
+
+**Formato de archivo:**
+
+- Respetar la sintaxis dotenv.
+- Conservar los valores multilínea.
+- Manejar correctamente comillas y caracteres especiales.
+- Evitar transformar valores durante el proceso.
+- Proporcionar advertencias cuando existan valores que requieran tratamiento especial.
+
+## 10.6 Comparación de entornos
+
+Implementar una herramienta para comparar configuraciones.
+
+Ejemplo:
+
+Comparar Development con Production.
+
+Mostrar:
+
+- Variables presentes en ambos.
+- Variables exclusivas de Development.
+- Variables exclusivas de Production.
+- Variables con valores diferentes.
+- Variables vacías.
+- Variables obligatorias ausentes.
+
+Nunca mostrar los valores completos durante la comparación por defecto.
+
+Para valores diferentes, mostrar un indicador de diferencia y permitir revelar los valores mediante acción explícita.
+
+## 10.7 Historial de variables
+
+Mantener versiones cifradas de las variables.
+
+Permitir:
+
+- Consultar cambios.
+- Ver fechas de modificación.
+- Restaurar una versión.
+- Comparar versiones.
+- Registrar rotaciones.
+
+El historial de auditoría no debe almacenar los valores reales.
+
+## 10.8 Gestión de seguridad
+
+Incorporar:
+
+- Indicadores de secretos antiguos.
+- Variables sensibles sin descripción.
+- Variables duplicadas.
+- Variables potencialmente expuestas.
+- Variables obligatorias ausentes.
+- Recordatorios de rotación.
+
+Nunca afirmar que un secreto está comprometido únicamente por ser antiguo.
+
+## 10.9 Integraciones futuras
+
+Preparar una arquitectura extensible para futuras conexiones con:
+
+- GitHub Actions.
+- Vercel.
+- Railway.
+- Docker.
+- Servicios cloud.
+- CI/CD.
+
+No implementar inicialmente publicación automática de secretos en servicios externos.
+
+Las integraciones futuras deberán requerir autorización explícita y permisos mínimos.
+
+### Consideración de seguridad importante
+
+Distinguir entre:
+
+1. Los secretos internos necesarios para ejecutar VaultKeeper.
+2. Los secretos de otros proyectos almacenados por el usuario dentro de VaultKeeper.
+
+Las variables del entorno de producción de VaultKeeper nunca deben almacenarse dentro de su propia bóveda para utilizarlas como configuración de ejecución.
+
+No colocar secretos en NEXT_PUBLIC_*, repositorios, logs, imágenes Docker, archivos de ejemplo ni código fuente.
+
+---
+
+# 11. Centro de Seguridad
+
+Crear un centro de control para evaluar la seguridad de la aplicación y de las credenciales.
+
+## Seguridad de contraseñas
+
+- Contraseñas débiles.
+- Contraseñas reutilizadas.
+- Contraseñas comprometidas.
+- Contraseñas antiguas.
+- Contraseñas sin analizar.
+
+## Seguridad de cuentas
+
+- Servicios con MFA.
+- Servicios sin MFA.
+- Secretos de recuperación.
+- Cuentas importantes pendientes de revisión.
+
+Advertir que guardar la contraseña y el secreto TOTP de una misma cuenta en la misma bóveda concentra ambos factores en un único punto de compromiso.
+
+## Seguridad de secretos técnicos
+
+- API Keys próximas a expirar.
+- Tokens antiguos.
+- Claves sin rotar.
+- Secretos con permisos excesivos.
+- Credenciales sin documentación.
+
+## Seguridad de la aplicación
+
+- Estado de la bóveda.
+- Estado de cifrado.
+- Última actividad.
+- Sesiones abiertas.
+- Dispositivos autorizados.
+- Última copia de seguridad.
+- Configuración de bloqueo automático.
+
+## Alertas
+
+Registrar:
+
+- Inicio de sesión.
+- Fallos de autenticación.
+- Dispositivo nuevo.
+- Cambio de contraseña maestra.
+- Bloqueo y desbloqueo.
+- Exportación.
+- Importación.
+- Modificación de configuraciones.
+- Rotación de secretos.
+
+Nunca registrar contraseñas, valores de API Keys, tokens ni otros secretos en texto plano en el sistema de auditoría.
+
+---
+
+# 12. Actividad e historial
+
+Crear una sección dedicada al historial de operaciones.
+
+Mostrar:
+
+- Fecha.
+- Tipo de acción.
+- Elemento afectado.
+- Dispositivo.
+- Resultado.
+
+Permitir filtrar por:
+
+- Fecha.
+- Acción.
+- Tipo de elemento.
+
+Las acciones de visualización o revelado de secretos pueden registrarse sin guardar su contenido.
+
+Proteger los registros frente a modificaciones no autorizadas.
+
+---
+
+# 13. Configuración
+
+Organizar los ajustes en las siguientes secciones.
+
+## Cuenta
+
+- Datos del propietario.
+- Correo electrónico.
+- Nombre de usuario.
+- Cambio de credenciales de inicio de sesión.
+
+## Seguridad
+
+- Cambio de contraseña maestra.
+- MFA.
+- Passkeys.
+- Clave de recuperación.
+- Sesiones activas.
+- Dispositivos autorizados.
+- Bloqueo automático.
+- Preferencias de seguridad.
+
+La contraseña de inicio de sesión y la contraseña maestra deben ser conceptos separados.
+
+La contraseña de inicio de sesión servirá para autenticar al propietario ante el backend.
+
+La contraseña maestra servirá para desbloquear criptográficamente la bóveda y nunca deberá enviarse al servidor.
+
+## Bóveda
+
+- Bloqueo automático.
+- Preferencias de visualización.
+- Historial de versiones.
+- Comportamiento del portapapeles.
+- Preferencias de organización.
+
+El borrado automático del portapapeles debe implementarse como una medida de mejor esfuerzo y no presentarse como garantía absoluta.
+
+## Exportar e importar
+
+Permitir:
+
+- Exportar bóveda completa.
+- Exportar elementos seleccionados.
+- Exportar JSON cifrado.
+- Exportar CSV con advertencia de texto plano.
+- Importar JSON propio.
+- Importar CSV compatibles.
+- Importar variables de entorno.
+- Restaurar copias de seguridad.
+
+La exportación cifrada será la opción predeterminada.
+
+La exportación en texto plano necesitará confirmación explícita.
+
+## Copias de seguridad
+
+- Crear copia de seguridad.
+- Descargar copia.
+- Restaurar copia.
+- Validar integridad.
+- Consultar fecha de creación.
+- Identificar versión del formato.
+
+Las copias deben estar cifradas y ser compatibles con futuras versiones de la aplicación.
+
+## Personalización
+
+- Tema oscuro.
+- Tema claro.
+- Idioma español.
+- Idioma inglés.
+- Preferencias de notificaciones.
+
+---
+
+# 14. Arquitectura criptográfica
+
+Este apartado es obligatorio y debe resolverse antes de implementar el almacenamiento real de secretos.
+
+El objetivo es seguir una arquitectura de cifrado del lado del cliente, con principios Zero-Knowledge.
+
+El servidor debe almacenar exclusivamente datos cifrados de la bóveda.
+
+## 14.1 Separación de autenticación y desbloqueo
+
+Implementar dos procesos independientes:
+
+**Autenticación de cuenta:**
+
+Permite verificar la identidad del propietario y establecer una sesión segura.
+
+La contraseña de cuenta se almacenará mediante hashing Argon2id en el servidor.
+
+**Desbloqueo de bóveda:**
+
+La contraseña maestra se procesará exclusivamente en el cliente.
+
+No enviarla al backend.
+
+No guardarla en cookies, localStorage, sessionStorage o IndexedDB en texto plano.
+
+## 14.2 Jerarquía de claves
+
+Implementar una arquitectura de claves:
+
+1. Generar una clave aleatoria de datos de la bóveda.
+2. Derivar una clave de protección desde la contraseña maestra mediante Argon2id.
+3. Utilizar la clave derivada para envolver y proteger la clave de datos.
+4. Utilizar la clave de datos para cifrar los registros.
+5. Almacenar en el servidor los datos cifrados y la clave de datos envuelta.
+
+Esto permitirá cambiar la contraseña maestra mediante la protección de la clave de datos sin tener que rediseñar toda la bóveda.
+
+## 14.3 Algoritmos
+
+- Argon2id para derivación de claves.
+- AES-256-GCM para cifrado autenticado.
+- Nonces únicos y aleatorios de 96 bits para cada operación AES-GCM.
+- Web Crypto API para las operaciones compatibles.
+
+Partir de una configuración Argon2id documentada y alineada con las recomendaciones actuales de OWASP. Como referencia inicial, evaluar 46 MiB de memoria, una pasada y paralelismo 1, realizando benchmarks en los dispositivos objetivo. Permitir migrar parámetros en futuras versiones.
+
+Nunca reutilizar un nonce con la misma clave AES-GCM.
+
+Incluir:
+
+- Salt.
+- Nonce.
+- Versión criptográfica.
+- Parámetros KDF.
+- Ciphertext.
+- Identificador de la clave.
+
+Utilizar datos adicionales autenticados (AAD) para vincular los registros con su bóveda, identificador y versión, evitando sustituciones de registros.
+
+## 14.4 Información que debe cifrarse
+
+Cifrar:
+
+- Contraseñas.
+- Usuarios.
+- Correos.
+- URLs.
+- API Keys.
+- Tokens.
+- Variables de entorno.
+- Claves privadas.
+- Notas.
+- Nombres de proyectos sensibles.
+- Valores de configuración.
+
+Minimizar la exposición de metadatos en PostgreSQL.
+
+## 14.5 Recuperación
+
+Diseñar un sistema de recuperación basado en una clave de recuperación criptográficamente segura.
+
+La clave debe mostrarse al usuario una sola vez durante su creación.
+
+Ofrecer una copia descargable para almacenamiento offline.
+
+La recuperación debe utilizar una envoltura criptográfica independiente de la contraseña maestra.
+
+Advertir claramente que, si se pierden tanto la contraseña maestra como los mecanismos de recuperación, los datos cifrados no podrán recuperarse.
+
+---
+
+# 15. Modelo de datos
+
+Diseñar el modelo relacional con Prisma.
+
+Entidades iniciales:
+
+- User.
+- AccountCredential.
+- Vault.
+- VaultKey.
+- VaultItem.
+- Category.
+- Tag.
+- Folder.
+- SecretVersion.
+- Project.
+- ProjectEnvironment.
+- EnvironmentVariable.
+- Device.
+- Session.
+- SecurityAudit.
+- Backup.
+- RecoveryKey.
+
+Diseñar las relaciones correctamente.
+
+Los contenidos sensibles deben representarse como datos cifrados, acompañados de los metadatos criptográficos necesarios.
+
+No utilizar campos de texto plano para contraseñas, API Keys, tokens o valores de variables de entorno.
+
+Las entidades relacionadas con proyectos y variables de entorno deben distinguir los entornos de manera inequívoca.
+
+Versionar el formato de datos cifrados para soportar futuras migraciones criptográficas.
+
+Preparar migraciones de Prisma seguras y reproducibles.
+
+---
+
+# 16. Seguridad de la aplicación
+
+Implementar obligatoriamente:
+
+- HTTPS en producción.
+- Cookies HttpOnly, Secure y SameSite.
+- Protección CSRF donde corresponda.
+- Protección XSS.
+- Content Security Policy estricta.
+- Validación de entradas con Zod.
+- Protección frente a SQL Injection.
+- Rate limiting.
+- Protección contra fuerza bruta.
+- Gestión segura de sesiones.
+- Expiración de sesiones.
+- Invalidación de sesiones.
+- Control de acceso en backend.
+- Gestión segura de errores.
+
+No confiar exclusivamente en la protección del frontend.
+
+Cada operación sensible debe validar la autorización en el servidor.
+
+## Seguridad de la información
+
+Prohibido:
+
+- Registrar secretos en logs.
+- Enviar contraseñas a herramientas de analítica.
+- Guardar claves criptográficas en localStorage.
+- Incorporar secretos en el repositorio.
+- Devolver datos descifrados desde las API.
+- Exponer secretos mediante errores.
+- Utilizar Math.random() para generación de secretos.
+- Guardar archivos de exportación en el servidor.
+
+Incorporar medidas de protección frente a XSS y dependencias maliciosas.
+
+Reconocer que una vulnerabilidad JavaScript mientras la bóveda está desbloqueada puede comprometer los datos que estén en memoria.
+
+Crear una política de dependencias, actualizaciones y revisión de seguridad.
+
+---
+
+# 17. Estructura de carpetas
+
+Utiliza una organización modular y mantenible.
+
+Propuesta:
+
+```text
+vaultkeeper/
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+│
+├── public/
+│
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   │   ├── login/
+│   │   │   └── unlock/
+│   │   │
+│   │   ├── (dashboard)/
+│   │   │   ├── dashboard/
+│   │   │   ├── vault/
+│   │   │   ├── generator/
+│   │   │   ├── analyzer/
+│   │   │   ├── secrets/
+│   │   │   ├── security/
+│   │   │   ├── activity/
+│   │   │   └── settings/
+│   │   │
+│   │   └── api/
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   ├── dashboard/
+│   │   ├── vault/
+│   │   ├── generator/
+│   │   ├── analyzer/
+│   │   ├── secrets/
+│   │   └── security/
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   ├── vault/
+│   │   ├── crypto/
+│   │   ├── generator/
+│   │   ├── analyzer/
+│   │   ├── secrets/
+│   │   ├── env-manager/
+│   │   ├── security/
+│   │   ├── backup/
+│   │   └── audit/
+│   │
+│   ├── lib/
+│   │   ├── prisma.ts
+│   │   ├── validations/
+│   │   ├── security/
+│   │   └── utils/
+│   │
+│   ├── hooks/
+│   ├── stores/
+│   ├── types/
+│   └── config/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── e2e/
+│
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── SECURITY.md
+│   ├── CRYPTOGRAPHY.md
+│   ├── DATABASE.md
+│   └── DEVELOPMENT.md
+│
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── package.json
+└── README.md
+```
+
+Puedes adaptar la estructura si existe una razón técnica justificada, pero mantén la separación entre módulos de dominio, componentes visuales y servicios.
+
+---
+
+# 18. Pruebas
+
+Crear pruebas para los procesos críticos.
+
+## Autenticación
+
+- Inicio de sesión correcto.
+- Contraseña incorrecta.
+- Bloqueo por intentos fallidos.
+- Expiración de sesión.
+- Revocación de sesión.
+- Acceso sin autorización.
+
+## Criptografía
+
+- Cifrado y descifrado.
+- Contraseña maestra incorrecta.
+- Integridad del ciphertext.
+- Nonces independientes.
+- Recuperación.
+- Cambio de contraseña maestra.
+- Migración de versiones criptográficas.
+
+## Bóveda
+
+- Crear credencial.
+- Editar.
+- Eliminar.
+- Buscar.
+- Detectar duplicados.
+- Importar.
+- Exportar.
+
+## Variables de entorno
+
+- Crear proyecto.
+- Crear entornos.
+- Crear variables.
+- Importar archivos `.env`.
+- Exportar `.env`.
+- Comparar entornos.
+- Detectar variables duplicadas.
+- Manejar valores multilínea.
+- Manejar caracteres especiales.
+- Restaurar versiones.
+
+## Seguridad
+
+- Verificar que ningún secreto aparezca en logs.
+- Comprobar que las API devuelvan ciphertext y no datos descifrados.
+- Comprobar que el backend nunca reciba la contraseña maestra.
+- Verificar controles de autenticación y autorización.
+- Revisar protección contra XSS, CSRF y fuerza bruta.
+
+Utilizar datos ficticios durante las pruebas.
+
+---
+
+# 19. Desarrollo por fases
+
+No intentes desarrollar todo de una vez.
+
+Divide el proyecto en entregas funcionales.
+
+## Fase 0: Análisis y arquitectura
+
+- Revisar requisitos.
+- Diseñar arquitectura.
+- Diseñar modelo de datos.
+- Definir modelo de amenazas.
+- Diseñar arquitectura criptográfica.
+- Preparar documentación.
+- Crear backlog.
+
+Entregables:
+- ARCHITECTURE.md.
+- SECURITY.md.
+- CRYPTOGRAPHY.md.
+- DATABASE.md.
+- Plan de desarrollo.
+
+## Fase 1: Fundamentos
+
+- Crear proyecto Next.js.
+- Configurar TypeScript.
+- Instalar dependencias.
+- Configurar PostgreSQL.
+- Configurar Prisma.
+- Implementar autenticación.
+- Implementar creación de cuenta inicial.
+- Implementar motor criptográfico.
+- Implementar creación y desbloqueo de bóveda.
+- Implementar recuperación.
+
+No continuar con secretos reales hasta que las pruebas criptográficas sean satisfactorias.
+
+## Fase 2: Password Manager
+
+- Dashboard.
+- Bóveda.
+- CRUD de credenciales.
+- Categorías.
+- Etiquetas.
+- Carpetas.
+- Buscador.
+- Generador de contraseñas.
+- Generador de passphrases.
+
+## Fase 3: Analyzer y Security Center
+
+- Analizador individual.
+- Evaluación de fortaleza.
+- Simulador de ataques.
+- Detección de reutilización.
+- Consulta opcional de contraseñas filtradas.
+- Auditoría de seguridad.
+- Alertas.
+
+## Fase 4: Secrets Manager
+
+- API Keys.
+- Tokens.
+- Credenciales técnicas.
+- Claves SSH.
+- Notas privadas.
+- Versiones y rotaciones.
+
+## Fase 5: Environment Manager
+
+- Gestión de proyectos.
+- Gestión de entornos.
+- Editor de variables.
+- Importación `.env`.
+- Exportación `.env`.
+- Comparación de entornos.
+- Historial de versiones.
+- Alertas.
+
+## Fase 6: Administración
+
+- Configuración.
+- Importación general.
+- Exportación general.
+- Copias de seguridad.
+- Restauración.
+- Sesiones.
+- Dispositivos.
+- Auditoría.
+
+## Fase 7: Endurecimiento y despliegue
+
+- Pruebas finales.
+- Revisión de seguridad.
+- Revisión de dependencias.
+- Optimización.
+- Documentación.
+- Docker.
+- Configuración de producción.
+- Backup y recuperación.
+
+---
+
+# 20. Requisitos de calidad
+
+El resultado debe cumplir:
+
+- Código limpio.
+- TypeScript estricto.
+- Modularidad.
+- Componentes reutilizables.
+- Separación de responsabilidades.
+- Validación de entradas.
+- Manejo centralizado de errores.
+- Sin duplicación innecesaria.
+- Sin datos sensibles ficticios en producción.
+- Sin funcionalidades simuladas presentadas como reales.
+- Sin botones inactivos.
+- Sin secretos expuestos.
+- Documentación técnica.
+
+La aplicación debe estar preparada para funcionar tanto en desarrollo local como en producción.
+
+---
+
+# 21. Instrucciones para el agente de desarrollo
+
+Sigue estas instrucciones durante todo el proceso:
+
+1. Analiza primero el proyecto y sus requisitos.
+2. No sobrescribas archivos existentes sin inspeccionarlos.
+3. Presenta una propuesta de arquitectura y un plan de implementación.
+4. Prioriza la seguridad criptográfica antes de implementar almacenamiento de secretos.
+5. Desarrolla una fase funcional cada vez.
+6. Ejecuta las pruebas correspondientes después de cada fase.
+7. No simules persistencia utilizando únicamente datos en memoria.
+8. No utilices datos ficticios para aparentar funcionalidades implementadas.
+9. Mantén actualizada la documentación.
+10. Identifica los riesgos de seguridad y documenta las decisiones técnicas.
+11. Si necesitas cambiar una decisión arquitectónica, justifica el motivo.
+12. No consideres finalizada una funcionalidad hasta que tenga frontend, backend, persistencia, validaciones y pruebas correspondientes.
+
+## Primera tarea
+
+Comienza desarrollando únicamente la Fase 0.
+
+Analiza los requisitos, define la arquitectura completa, diseña el modelo entidad-relación, documenta el sistema criptográfico y crea un backlog ordenado de tareas.
+
+Después, presenta:
+
+- Arquitectura propuesta.
+- Diagrama de componentes.
+- Diagrama entidad-relación.
+- Flujo de autenticación.
+- Flujo de cifrado y descifrado.
+- Estructura definitiva del proyecto.
+- Decisiones de seguridad.
+- Riesgos identificados.
+- Plan detallado de implementación.
+
+No empieces a desarrollar funcionalidades de almacenamiento real de contraseñas hasta tener definida y probada la arquitectura criptográfica.
+
+El objetivo final es construir un gestor de contraseñas y secretos digitales personal, funcional, profesional y con una arquitectura de seguridad sólida.
