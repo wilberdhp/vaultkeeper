@@ -4,9 +4,11 @@ Gestor personal de contraseñas y secretos digitales (aplicación web de propiet
 
 ## Estado
 
-**Fase 1 — Fundamentos: completada (código).** Scaffolding Next.js 15 + TypeScript estricto, esquema Prisma con migración inicial, autenticación better-auth con Argon2id en servidor, motor criptográfico cliente (sobre v1, Argon2id en Web Worker, AAD, CSPRNG sin sesgo), flujos `/setup` → `/unlock`, cambio de contraseña maestra, regeneración de clave de recuperación y auditoría con cadena de hashes. Verificado en desarrollo: `tsc --noEmit` limpio, `next build` completo, ESLint sin errores y **25/25 pruebas unitarias de la puerta criptográfica (C-01…C-05, C-11)**.
+**Fase 2 — Dashboard y Mi Bóveda: completada (código).** Sobre los fundamentos de Fase 1 (auth Argon2id, motor criptográfico, /setup → /unlock, auditoría encadenada) se añaden: layout con sidebar colapsable e i18n es/en, dashboard con 10 indicadores reales + 4 gráficos Recharts, CRUD completo de Mi Bóveda con los 6 tipos de registro (cifrado cliente con sobre v1 + AAD por registro), versionado con diff y restauración, papelera de 24 h con purga automática, visor seguro (revelar/copiar auditados, autolimpieza del portapapeles), filtros y búsqueda local, gestor de categorías/carpetas con regla de no-vacío, y generadores de contraseñas y passphrases ES/EN con diccionarios reales verificados (EN: EFF Large, 7776 palabras; ES: diceware español, 8192 palabras = 2^13 — fuentes y licencias en `scripts/build-dictionaries.mjs`).
 
-Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar»).
+Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **49/49 pruebas unitarias** (puerta criptográfica C-01…C-11 + generadores/diff/métricas) y `next build` completo (25 rutas).
+
+Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1 y 2.
 
 ## Cómo ejecutar (desarrollo)
 

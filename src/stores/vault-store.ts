@@ -3,7 +3,15 @@
 // localStorage/sessionStorage/IndexedDB. La CryptoKey no es extraíble y vive
 // solo mientras la bóveda está desbloqueada.
 import { create } from "zustand";
-import type { VaultMeta } from "@/types/vault";
+import type { VaultMeta, VersionDto } from "@/types/vault";
+import type {
+  DecryptedCategory,
+  DecryptedFolder,
+  DecryptedTag,
+  VaultItemDecrypted,
+} from "./vault-types";
+import { fetchVaultBundle, ApiError } from "@/lib/client/api";
+import { hydrateBundle } from "@/modules/vault/hydrate";
 
 export type VaultStatus = "locked" | "unlocking" | "unlocked" | "error";
 
@@ -12,23 +20,85 @@ interface VaultState {
   meta: VaultMeta | null;
   /** Clave de datos AES-GCM no extraíble — solo memoria. */
   dataKey: CryptoKey | null;
-  error: string | null;
-  setStatus: (status: VaultStatus) => void;
-  setMeta: (meta: VaultMeta) => void;
-  unlock: (meta: VaultMeta, dataKey: CryptoKey) => void;
+  /** Identificador público de la VDK activa (va en los sobres de datos). */
+  keyId: string | null;
+  /** Datos descifrados en memoria. */
+  items: VaultItemDecrypted[];
+  categories: DecryptedCategory[];
+  folders: DecryptedFolder[];
+  tags: DecryptedTag[];
+  /** Versiones SIN descifrar (se abren bajo demanda en el historial). */
+  versions: VersionDto[];
+  corruptCount: number;
+  hydrated: boolean;
+  refreshing: boolean;
+
+  unlock: (meta: VaultMeta, dataKey: CryptoKey, keyId: string) => void;
+  /** Descarga el bundle y descifra todo en memoria (ADR-05). */
+  refresh: () => Promise<void>;
+  /** Anula la clave y vacía TODO el estado (SEC-10). */
   lock: () => void;
-  setError: (message: string) => void;
 }
 
-export const useVaultStore = create<VaultState>((set) => ({
+const emptyData = {
+  items: [] as VaultItemDecrypted[],
+  categories: [] as DecryptedCategory[],
+  folders: [] as DecryptedFolder[],
+  tags: [] as DecryptedTag[],
+  versions: [] as VersionDto[],
+  corruptCount: 0,
+};
+
+export const useVaultStore = create<VaultState>((set, get) => ({
   status: "locked",
   meta: null,
   dataKey: null,
-  error: null,
-  setStatus: (status) => set({ status }),
-  setMeta: (meta) => set({ meta }),
-  unlock: (meta, dataKey) => set({ status: "unlocked", meta, dataKey, error: null }),
-  // lock(): anula las referencias a la clave y vacía el estado (SEC-10).
-  lock: () => set({ status: "locked", meta: null, dataKey: null, error: null }),
-  setError: (message) => set({ status: "error", error: message }),
+  keyId: null,
+  ...emptyData,
+  hydrated: false,
+  refreshing: false,
+
+  unlock: (meta, dataKey, keyId) =>
+    set({ status: "unlocked", meta, dataKey, keyId, hydrated: false }),
+
+  refresh: async () => {
+    const { dataKey, refreshing, status } = get();
+    if (dataKey === null || refreshing || status !== "unlocked") return;
+    set({ refreshing: true });
+    try {
+      const bundle = await fetchVaultBundle();
+      const activeKey = bundle.keys.find((k) => k.keyType === "PASSWORD" && k.status === "ACTIVE");
+      const hydrated = await hydrateBundle(bundle, dataKey);
+      set({
+        meta: bundle.vault,
+        keyId: activeKey?.keyId ?? get().keyId,
+        items: hydrated.items,
+        categories: hydrated.categories,
+        folders: hydrated.folders,
+        tags: hydrated.tags,
+        versions: bundle.versions,
+        corruptCount: hydrated.corruptCount,
+        hydrated: true,
+        refreshing: false,
+      });
+    } catch (error) {
+      set({ refreshing: false });
+      if (error instanceof ApiError && error.status === 401) {
+        get().lock();
+        return;
+      }
+      throw error;
+    }
+  },
+
+  lock: () =>
+    set({
+      status: "locked",
+      meta: null,
+      dataKey: null,
+      keyId: null,
+      ...emptyData,
+      hydrated: false,
+      refreshing: false,
+    }),
 }));

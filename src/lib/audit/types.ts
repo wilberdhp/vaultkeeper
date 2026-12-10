@@ -14,6 +14,7 @@ export const AUDIT_ACTIONS = [
   "ITEM_CREATE",
   "ITEM_UPDATE",
   "ITEM_DELETE",
+  "ITEM_RESTORE",
   "ITEM_VERSION_RESTORE",
   "SECRET_REVEALED",
   "SECRET_COPIED",
@@ -32,4 +33,9 @@ export type AuditActionName = (typeof AUDIT_ACTIONS)[number];
 
 /** Acciones que el cliente puede reportar (lista cerrada; todo lo demás se
  * emite solo desde el servidor). */
-export const CLIENT_REPORTABLE_ACTIONS: readonly AuditActionName[] = ["VAULT_UNLOCK", "VAULT_LOCK"];
+export const CLIENT_REPORTABLE_ACTIONS: readonly AuditActionName[] = [
+  "VAULT_UNLOCK",
+  "VAULT_LOCK",
+  "SECRET_REVEALED",
+  "SECRET_COPIED",
+];

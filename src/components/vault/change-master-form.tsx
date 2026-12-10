@@ -1,24 +1,26 @@
 "use client";
 
-// F1-08 — Cambio de contraseña maestra (re-envuelve la misma VDK; los datos
-// no se re-cifran). CRYPTOGRAPHY.md §8.
+// F1-08/F2 — Cambio de contraseña maestra (re-envuelve la misma VDK; los datos
+// no se re-cifran). CRYPTOGRAPHY.md §8. Ahora con i18n y helper de API.
 import { useState } from "react";
-import { fetchVaultBundle, ApiError } from "@/lib/client/api";
+import { fetchVaultBundle, restorePasswordAction, ApiError } from "@/lib/client/api";
 import { parseEnvelope } from "@/modules/crypto/envelope";
 import { rotateMasterPassword, WrongMasterPasswordError } from "@/modules/crypto/vault-flows";
 import { validateMasterPasswordStrength } from "@/lib/validations/vault";
+import { useI18n } from "@/i18n/provider";
 
 export function ChangeMasterPasswordForm() {
+  const { t } = useI18n();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setMessage(null);
     if (!validateMasterPasswordStrength(next)) {
-      setMessage({ kind: "err", text: "La nueva maestra no cumple la política mínima (≥12 caracteres)." });
+      setMessage({ kind: "err", text: t("setup.policyFail") });
       return;
     }
     setBusy(true);
@@ -32,29 +34,17 @@ export function ChangeMasterPasswordForm() {
         newMasterPassword: next,
         passwordWrapped: { keyId: passwordKey.keyId, keyType: "PASSWORD", envelope: parseEnvelope(passwordKey.wrapped) },
       });
-      const response = await fetch("/api/v1/vault/rotate-password", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ wrapped: newWrapped.envelope }),
-      });
-      if (!response.ok) {
-        const code = await response.json().catch(() => ({ error: { code: "HTTP_ERROR" } }));
-        setMessage({ kind: "err", text: `El servidor rechazó la nueva envoltura (${JSON.stringify(code)}).` });
-        return;
-      }
-      setMessage({
-        kind: "ok",
-        text: "Contraseña maestra actualizada: la clave de datos no cambió y tus registros siguen intactos.",
-      });
+      await restorePasswordAction("rotate-password", newWrapped.envelope);
+      setMessage({ kind: "ok", text: t("dash.rotateOk") });
       setCurrent("");
       setNext("");
     } catch (err) {
       if (err instanceof WrongMasterPasswordError) {
-        setMessage({ kind: "err", text: "La contraseña maestra actual no es correcta." });
+        setMessage({ kind: "err", text: t("auth.wrongMaster") });
       } else if (err instanceof ApiError && err.status === 401) {
-        setMessage({ kind: "err", text: "Sesión expirada: vuelve a iniciar sesión." });
+        setMessage({ kind: "err", text: t("errors.sessionExpired") });
       } else {
-        setMessage({ kind: "err", text: "No se pudo completar el cambio." });
+        setMessage({ kind: "err", text: t("errors.generic") });
       }
     } finally {
       setBusy(false);
@@ -62,12 +52,12 @@ export function ChangeMasterPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <h3 className="font-semibold">Cambiar contraseña maestra</h3>
+    <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3">
+      <h3 className="font-semibold">{t("dash.changeMaster")}</h3>
       <input
         className="vk-input"
         type="password"
-        placeholder="Maestra actual"
+        placeholder={t("dash.masterCurrent")}
         autoComplete="current-password"
         required
         value={current}
@@ -76,7 +66,7 @@ export function ChangeMasterPasswordForm() {
       <input
         className="vk-input"
         type="password"
-        placeholder="Nueva maestra (mín. 12 caracteres)"
+        placeholder={t("dash.masterNew")}
         autoComplete="new-password"
         required
         value={next}
@@ -86,7 +76,7 @@ export function ChangeMasterPasswordForm() {
         <p className={`text-sm ${message.kind === "ok" ? "text-[var(--vk-success)]" : "vk-danger"}`}>{message.text}</p>
       )}
       <button className="vk-btn-primary" type="submit" disabled={busy}>
-        {busy ? "Re-envolviendo…" : "Actualizar envoltura"}
+        {busy ? t("dash.rotating") : t("dash.rotateSubmit")}
       </button>
     </form>
   );

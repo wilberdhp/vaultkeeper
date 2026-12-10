@@ -158,4 +158,14 @@ Pruebas transversales permanentes (18.5): ningún secreto en logs (sanitizador b
   - F1-04 resuelto por plan A: better-auth 1.7.30 permite `emailAndPassword.password.hash/verify` con Argon2id (hash-wasm).
   - Benchmark Argon2id (F1-10) documentado en CRYPTOGRAPHY.md §10.
   - **Pendiente del entorno del desarrollador** (este repositorio se verifica aquí sin Docker/PostgreSQL): pruebas de integración F1-03 contra Postgres real (`docker compose up -d && npm run db:migrate`), pruebas e2e Playwright C-09/C-10 (persistencia prohibida y maestra que nunca viaja) y el arranque manual de `/setup → /unlock`.
-- **Siguiente paso**: Fase 2 (F2-01…F2-10) — layout completo, dashboard con indicadores reales, CRUD de Mi Bóveda y generadores.
+- **Fase 2: completada (código)** — F2-01…F2-10 implementados y verificados en entorno de desarrollo:
+  - **F2-01** Layout: sidebar colapsable (preferencia en localStorage: solo UI, sin secretos) con las 8 secciones, autolock armado en el gate, i18n es/en completa (`src/i18n`) con selector en la barra lateral.
+  - **F2-02** Dashboard: 10 indicadores en tiempo real + 4 gráficos Recharts (tipos, actividad 6 meses, top categorías, edad de contraseñas), todo calculado en el cliente desde el bundle descifrado.
+  - **F2-03/04** CRUD de Mi Bóveda con los 6 tipos polimórficos, cifrado cliente (sobre v1 + AAD por registro), versionado server-side (snapshot del estado anterior en cada edición, con `titleEnc` añadido por migración 2) y papelera de 24 h con purga oportunista.
+  - **F2-05/06** Listado con búsqueda local en memoria y filtros (tipo/categoría/carpeta/etiqueta/favoritos/papelera); visor seguro con campos enmascarados, revelar auditado y copiar con autolimpieza del portapapeles (SEC-11).
+  - **F2-07** Historial: descifrado bajo demanda de versiones, diff campo a campo respecto al estado actual y restauración con snapshot previo (motivo RESTORE).
+  - **F2-08** Generador de contraseñas: CSPRNG, garantía ≥1 carácter por conjunto, exclusión de ambiguos, entropía H = L·log2(|pool|) mostrada en vivo.
+  - **F2-09** Generador de passphrases: diccionarios REALES vendidos y verificados por código — EN: EFF Large Wordlist (7776 palabras, CC-BY según eff.org/dice); ES: diceware de ulif/diceware (8192 palabras = 2^13, GPL-3.0 en el repositorio fuente — atribución completa en los JSON y en `scripts/build-dictionaries.mjs`). El script falla si el recuento deduplicado cae por debajo de 7776.
+  - **F2-10** Categorías (10 de sistema protegidas + personalizadas cifradas) y carpetas: creación/renombrado cifrado en cliente y regla de no-vacío aplicada en servidor.
+  - Verificación: tsc estricto OK, ESLint sin errores, **49/49 pruebas unitarias** (las 25 de la puerta criptográfica + generadores/passphrases/diff/métricas), `next build` compila (25 rutas).
+- **Siguiente paso**: Fase 3 (F3-01…F3-05) — analizador zxcvbn-ts 100 % local, simulador educativo de ataques y HIBP con k-anonymity.

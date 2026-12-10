@@ -142,6 +142,7 @@ enum AuditAction {
   ITEM_CREATE
   ITEM_UPDATE
   ITEM_DELETE
+  ITEM_RESTORE
   ITEM_VERSION_RESTORE
   SECRET_REVEALED
   SECRET_COPIED
@@ -291,6 +292,7 @@ model SecretVersion {
   envVar       EnvVariable?  @relation(fields: [envVarId], references: [id], onDelete: Cascade)
   versionNo    Int
   payloadEnc   String        // sobre v1: snapshot completo del registro
+  titleEnc     String?       // sobre v1 del título (F2: snapshot completo del item)
   changeReason ChangeReason
   keyId        String
   createdAt    DateTime      @default(now())

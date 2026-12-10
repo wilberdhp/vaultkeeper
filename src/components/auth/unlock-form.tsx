@@ -1,18 +1,19 @@
 "use client";
 
-// F1-07 — Desbloqueo: descarga el bundle, desenvuelve la VDK con la maestra
-// en memoria y carga el store. La contraseña NUNCA se envía al servidor.
+// F1-07/F2 — Desbloqueo: descarga el bundle, desenvuelve la VDK con la maestra
+// en memoria y carga el store (con i18n). La contraseña NUNCA se envía al servidor.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useVaultStore } from "@/stores/vault-store";
 import { fetchVaultBundle, reportVaultEvent, ApiError } from "@/lib/client/api";
 import { parseEnvelope } from "@/modules/crypto/envelope";
 import { unlockVault, WrongMasterPasswordError } from "@/modules/crypto/vault-flows";
+import { useI18n } from "@/i18n/provider";
 
 export function UnlockForm() {
   const router = useRouter();
+  const { t } = useI18n();
   const unlockStore = useVaultStore((s) => s.unlock);
-  const setErrorStore = useVaultStore((s) => s.setError);
   const [masterPassword, setMasterPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,18 +40,17 @@ export function UnlockForm() {
           : null,
       });
       reportVaultEvent("VAULT_UNLOCK");
-      unlockStore(bundle.vault, result.dataKey);
+      unlockStore(bundle.vault, result.dataKey, result.keyId);
       router.replace("/dashboard");
     } catch (err) {
       if (err instanceof WrongMasterPasswordError) {
-        setError("Contraseña maestra incorrecta.");
+        setError(t("auth.wrongMaster"));
       } else if (err instanceof ApiError && err.status === 401) {
         router.replace("/login");
         return;
       } else {
-        setError("No se pudo desbloquear la bóveda. Comprueba tu sesión e inténtalo de nuevo.");
+        setError(t("auth.unlockGenericError"));
       }
-      setErrorStore("unlock_failed");
     } finally {
       setBusy(false);
       setMasterPassword("");
@@ -60,7 +60,7 @@ export function UnlockForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm">
-        Contraseña maestra
+        {t("auth.masterPassword")}
         <input
           className="vk-input"
           type="password"
@@ -72,12 +72,9 @@ export function UnlockForm() {
       </label>
       {error !== null && <p className="vk-danger text-sm">{error}</p>}
       <button className="vk-btn-primary" type="submit" disabled={busy}>
-        {busy ? "Desenvolviendo clave (Argon2id)…" : "Desbloquear"}
+        {busy ? t("auth.unlocking") : t("auth.unlockSubmit")}
       </button>
-      <p className="vk-muted text-xs">
-        Si olvidaste la maestra, puedes entrar con la clave de recuperación (flujo completo en
-        Configuración a partir de Fase 6).
-      </p>
+      <p className="vk-muted text-xs">{t("auth.recoveryHint")}</p>
     </form>
   );
 }

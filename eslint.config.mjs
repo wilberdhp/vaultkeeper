@@ -33,6 +33,6 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", ".next/**", "out/**", "coverage/**", "prisma/migrations/**"],
+    ignores: ["node_modules/**", ".next/**", "out/**", "coverage/**", "prisma/migrations/**", "next-env.d.ts"],
   },
 ];
