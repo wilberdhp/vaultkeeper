@@ -1,7 +1,7 @@
 "use client";
 
 // Utilidades cliente para hablar con /api/v1 (cookies same-origin por defecto).
-import type { VaultBundle } from "@/types/vault";
+import type { AuditEntryDto, VaultBundle } from "@/types/vault";
 
 export class ApiError extends Error {
   constructor(
@@ -41,6 +41,8 @@ export interface ItemMutationBody {
   favorite?: boolean;
   categoryId?: string | null;
   folderId?: string | null;
+  /** F4-05: enlace secreto ↔ proyecto (F6-04 import lo restaura). */
+  projectId?: string | null;
   tagIds?: string[];
   expiresAt?: string | null;
   lastPasswordChange?: string | null;
@@ -137,7 +139,10 @@ type ClientReportableAction =
   | "SECRET_COPIED"
   | "BREACH_CHECK"
   | "ENV_IMPORT"
-  | "ENV_EXPORT";
+  | "ENV_EXPORT"
+  | "VAULT_EXPORT"
+  | "VAULT_IMPORT"
+  | "SETTINGS_CHANGE";
 
 export function reportVaultEvent(action: ClientReportableAction, meta?: Record<string, string>): void {
   void request("/api/v1/audit", {
@@ -145,6 +150,159 @@ export function reportVaultEvent(action: ClientReportableAction, meta?: Record<s
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action, meta }),
   }).catch(() => undefined); // fire & forget: nunca bloquea la UI ni filtra detalles
+}
+
+// ─── F6: administración ───────────────────────────────────────────────────────
+
+export interface LoginResult {
+  totpRequired: boolean;
+  ok?: boolean;
+}
+
+/** Login propio con TOTP opcional (el código llega en el segundo intento). */
+export async function loginRequest(email: string, password: string, totpCode?: string): Promise<LoginResult> {
+  const response = await fetch("/api/v1/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password, ...(totpCode !== undefined ? { totpCode } : {}) }),
+  });
+  if (response.status === 401) {
+    const body: { code?: string } = await response.json().catch(() => ({}));
+    throw new ApiError(401, body.code === "INVALID_TOTP" ? "INVALID_TOTP" : "INVALID_CREDENTIALS");
+  }
+  if (response.status === 429) throw new ApiError(429, "LOCKED_OUT");
+  if (!response.ok) throw new ApiError(response.status, "REQUEST_FAILED");
+  return (await response.json()) as LoginResult;
+}
+
+export function fetchTotpStatus(): Promise<{ configured: boolean }> {
+  return request<{ configured: boolean }>("/api/v1/account/totp/status");
+}
+
+export function totpSetup(): Promise<{ secret: string; otpauthUri: string }> {
+  return request<{ secret: string; otpauthUri: string }>("/api/v1/account/totp/setup", { method: "POST" });
+}
+
+export function totpVerify(code: string): Promise<{ enabled: boolean }> {
+  return request<{ enabled: boolean }>("/api/v1/account/totp/verify", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function totpDisable(code: string): Promise<{ enabled: boolean }> {
+  return request<{ enabled: boolean }>("/api/v1/account/totp/disable", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export interface VaultSettingsUpdate {
+  autoLockMinutes?: number;
+  clipboardSeconds?: number;
+}
+
+export function patchVaultSettings(body: VaultSettingsUpdate): Promise<{ ok: true }> {
+  return request<{ ok: true }>("/api/v1/vault/settings", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export interface UserPreferences {
+  theme: "system" | "light" | "dark";
+  locale: "es" | "en";
+  notifications: boolean;
+}
+
+export function fetchPreferences(): Promise<{ preferences: UserPreferences }> {
+  return request<{ preferences: UserPreferences }>("/api/v1/account/preferences");
+}
+
+export function patchPreferences(body: Partial<UserPreferences>): Promise<{ preferences: UserPreferences }> {
+  return request<{ preferences: UserPreferences }>("/api/v1/account/preferences", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export interface DeviceDto {
+  id: string;
+  name: string;
+  platform: string | null;
+  trusted: boolean;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export function fetchDevices(): Promise<{ devices: DeviceDto[] }> {
+  return request<{ devices: DeviceDto[] }>("/api/v1/account/devices");
+}
+
+export function patchDevice(id: string, trusted: boolean): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/account/devices/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ trusted }),
+  });
+}
+
+export function deleteDevice(id: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/account/devices/${id}`, { method: "DELETE" });
+}
+
+export interface BackupRecordDto {
+  id: string;
+  formatVersion: string;
+  itemCount: number;
+  byteSize: number;
+  checksum: string;
+  createdAt: string;
+  restoredAt: string | null;
+}
+
+export function fetchBackups(): Promise<{ backups: BackupRecordDto[] }> {
+  return request<{ backups: BackupRecordDto[] }>("/api/v1/backups");
+}
+
+export function createBackupRecord(body: { formatVersion: string; itemCount: number; byteSize: number; checksum: string }): Promise<{ id: string }> {
+  return request<{ id: string }>("/api/v1/backups", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function markBackupRestored(id: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/backups/${id}/restore-mark`, { method: "POST" });
+}
+
+export function deleteBackupRecord(id: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>(`/api/v1/backups/${id}`, { method: "DELETE" });
+}
+
+export interface AuditFilters {
+  from?: string;
+  to?: string;
+  action?: string;
+  targetType?: string;
+  limit?: number;
+}
+
+export async function fetchAudit(filters: AuditFilters = {}): Promise<{ entries: AuditEntryDto[] }> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  return request<{ entries: AuditEntryDto[] }>(`/api/v1/audit?${params.toString()}`);
+}
+
+export function verifyAuditChainRequest(): Promise<{ valid: boolean; total: number; brokenAtIndex: number | null }> {
+  return request<{ valid: boolean; total: number; brokenAtIndex: number | null }>("/api/v1/audit?verify=1");
 }
 
 // ─── F5: entornos y variables ─────────────────────────────────────────────────

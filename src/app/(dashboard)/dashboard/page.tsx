@@ -22,7 +22,9 @@ const STATUS_ITEMS: { done: boolean; es: string; en: string }[] = [
   { done: true, es: "Analizador zxcvbn 100 % local, simulador de ataques y HIBP (k-anonymity)", en: "Fully local zxcvbn analyzer, attack simulator and HIBP (k-anonymity)" },
   { done: true, es: "Secrets Manager: campos §9, proyectos, alertas de expiración/rotación", en: "Secrets Manager: §9 fields, projects, expiry/rotation alerts" },
   { done: true, es: "Centro de Seguridad: score, reutilizadas/débiles/viejas y configuración", en: "Security Center: score, reused/weak/stale secrets and configuration" },
-  { done: false, es: "Environment Manager (proyectos completos, entornos, variables .env): Fase 5", en: "Environment Manager (full projects, environments, .env variables): Phase 5" },
+  { done: true, es: "Environment Manager: proyectos §10.1, entornos, variables .env cifradas, import/export y comparación", en: "Environment Manager: §10.1 projects, environments, encrypted .env variables, import/export and compare" },
+  { done: true, es: "Administración: cuenta, maestra, MFA TOTP, dispositivos, export/import y backups", en: "Administration: account, master key, TOTP MFA, devices, export/import and backups" },
+  { done: false, es: "Endurecimiento y despliegue (e2e, Docker, CI): Fase 7", en: "Hardening and deployment (e2e, Docker, CI): Phase 7" },
 ];
 
 export default function DashboardPage() {

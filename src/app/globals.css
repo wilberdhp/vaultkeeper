@@ -21,6 +21,21 @@ body {
   color: var(--vk-text);
 }
 
+/* F6-07 — Tema claro (preferencia por usuario). El oscuro es el default. */
+html[data-theme="light"] {
+  --vk-bg: #f4f6fb;
+  --vk-surface: #ffffff;
+  --vk-panel: #ffffff;
+  --vk-primary: #1d4ed8;
+  --vk-primary-hover: #2563eb;
+  --vk-success: #059669;
+  --vk-warning: #d97706;
+  --vk-danger: #dc2626;
+  --vk-text: #111827;
+  --vk-text-muted: #64748b;
+  --vk-border: #dbe2ef;
+}
+
 body {
   font-family: var(--font-geist-sans, system-ui, sans-serif);
 }

@@ -1,10 +1,12 @@
 "use client";
 
-// F2-02/F4-04/F5-08 — Indicadores en tiempo real, calculados en el cliente
-// (aging.ts + alerts.ts). Las alertas de expiración/rotación (F4-04) se añaden
-// como tarjetas con aviso visual; las variables .env (F5) cuentan activas.
+// F2-02/F4-04/F5-08/F6-07 — Indicadores en tiempo real, calculados en el
+// cliente (aging.ts + alerts.ts). Las variables .env (F5) cuentan activas;
+// las alertas de expiración/rotación se ocultan si las notificaciones están
+// desactivadas (preferencia F6-07).
 import { dashboardIndicators } from "@/modules/vault/aging";
 import { collectAlerts } from "@/modules/security/alerts";
+import { usePreferencesStore } from "@/stores/preferences-store";
 import { useVaultStore } from "@/stores/vault-store";
 import { useI18n } from "@/i18n/provider";
 
@@ -13,6 +15,7 @@ export function Indicators() {
   const items = useVaultStore((s) => s.items);
   const projects = useVaultStore((s) => s.projects);
   const envVars = useVaultStore((s) => s.envVars);
+  const notifications = usePreferencesStore((s) => s.notifications);
   const indicators = dashboardIndicators(items, projects.length);
   const alerts = collectAlerts(items, Date.now());
   const activeEnvVars = envVars.filter((v) => v.status === "ACTIVE").length;
@@ -27,8 +30,12 @@ export function Indicators() {
     { value: projects.length, label: t("dash.ind.projects") },
     { value: activeEnvVars, label: t("dash.ind.env") },
     { value: indicators.stalePasswords, label: t("dash.ind.stale"), warn: indicators.stalePasswords > 0 },
-    { value: alerts.expired.length + alerts.expiringSoon.length, label: t("dash.ind.expiring"), warn: alerts.expired.length > 0 },
-    { value: alerts.rotationOverdue.length, label: t("dash.ind.overdue"), warn: alerts.rotationOverdue.length > 0 },
+    ...(notifications
+      ? [
+          { value: alerts.expired.length + alerts.expiringSoon.length, label: t("dash.ind.expiring"), warn: alerts.expired.length > 0 },
+          { value: alerts.rotationOverdue.length, label: t("dash.ind.overdue"), warn: alerts.rotationOverdue.length > 0 },
+        ]
+      : []),
   ];
 
   return (

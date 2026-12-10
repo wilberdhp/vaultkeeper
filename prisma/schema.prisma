@@ -26,6 +26,13 @@ model user {
   createdAt     DateTime
   updatedAt     DateTime
 
+  // F6-01 — MFA TOTP: secreto cifrado en reposo con clave de SERVIDOR
+  // (derivada de BETTER_AUTH_SECRET; el login lo verifica antes del unlock).
+  // Nunca en claro en DB (DATABASE.md §1.1).
+  totpSecretEnc String?
+  // F6-07 — Preferencias de usuario (tema/idioma/notificaciones): datos de UI.
+  preferences   Json?
+
   vault       Vault?
   sessions    session[]
   accounts    account[]

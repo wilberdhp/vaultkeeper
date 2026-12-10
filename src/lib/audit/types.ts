@@ -52,4 +52,7 @@ export const CLIENT_REPORTABLE_ACTIONS: readonly AuditActionName[] = [
   "BREACH_CHECK",
   "ENV_IMPORT",
   "ENV_EXPORT",
+  "VAULT_EXPORT",
+  "VAULT_IMPORT",
+  "SETTINGS_CHANGE",
 ];

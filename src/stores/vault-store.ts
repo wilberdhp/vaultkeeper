@@ -3,7 +3,7 @@
 // localStorage/sessionStorage/IndexedDB. La CryptoKey no es extraíble y vive
 // solo mientras la bóveda está desbloqueada.
 import { create } from "zustand";
-import type { VaultMeta, VersionDto } from "@/types/vault";
+import type { VaultKeyDto, VaultMeta, VersionDto } from "@/types/vault";
 import type {
   DecryptedCategory,
   DecryptedEnvironment,
@@ -33,6 +33,8 @@ interface VaultState {
   projects: DecryptedProject[];
   environments: DecryptedEnvironment[];
   envVars: DecryptedEnvVar[];
+  /** Claves envueltas (F6: rotación de maestra/regeneración de recuperación). */
+  keys: VaultKeyDto[];
   /** Versiones SIN descifrar (se abren bajo demanda en el historial). */
   versions: VersionDto[];
   corruptCount: number;
@@ -54,6 +56,7 @@ const emptyData = {
   projects: [] as DecryptedProject[],
   environments: [] as DecryptedEnvironment[],
   envVars: [] as DecryptedEnvVar[],
+  keys: [] as VaultKeyDto[],
   versions: [] as VersionDto[],
   corruptCount: 0,
 };
@@ -81,6 +84,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       set({
         meta: bundle.vault,
         keyId: activeKey?.keyId ?? get().keyId,
+        keys: bundle.keys,
         items: hydrated.items,
         categories: hydrated.categories,
         folders: hydrated.folders,

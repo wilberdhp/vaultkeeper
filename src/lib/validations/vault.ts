@@ -33,6 +33,9 @@ export const clientAuditEventSchema = z.object({
     "BREACH_CHECK",
     "ENV_IMPORT",
     "ENV_EXPORT",
+    "VAULT_EXPORT",
+    "VAULT_IMPORT",
+    "SETTINGS_CHANGE",
   ]),
   meta: z.record(z.string(), z.string().max(64)).optional(),
 });
@@ -141,3 +144,37 @@ export const validateMasterPasswordStrength = (password: string): boolean => {
   const distinct = new Set(password).size;
   return password.length >= 12 && distinct >= 8;
 };
+
+// ─── Fase 6 — Administración ─────────────────────────────────────────────────
+
+export const loginRequestSchema = z.object({
+  email: z.string().email().max(320),
+  password: z.string().min(10).max(128),
+  totpCode: z.string().regex(/^\d{6}$/).max(9).optional(),
+});
+
+export const totpVerifySchema = z.object({
+  code: z.string().regex(/^\d{6}$/),
+});
+
+export const vaultSettingsSchema = z.object({
+  autoLockMinutes: z.number().int().min(1).max(240).optional(),
+  clipboardSeconds: z.number().int().min(5).max(300).optional(),
+});
+
+export const preferencesSchema = z.object({
+  theme: z.enum(["system", "light", "dark"]).optional(),
+  locale: z.enum(["es", "en"]).optional(),
+  notifications: z.boolean().optional(),
+});
+
+export const deviceUpdateSchema = z.object({
+  trusted: z.boolean(),
+});
+
+export const backupRecordSchema = z.object({
+  formatVersion: z.string().min(1).max(20),
+  itemCount: z.number().int().min(0).max(100000),
+  byteSize: z.number().int().min(0).max(100 * 1024 * 1024),
+  checksum: z.string().length(64),
+});

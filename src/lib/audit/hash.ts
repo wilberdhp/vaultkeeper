@@ -42,3 +42,34 @@ export function sha256Hex(input: string): string {
 export function computeEntryHash(prevHash: string | null, entry: AuditEntryData): string {
   return sha256Hex((prevHash ?? "") + canonicalAuditEntry(entry));
 }
+
+/** Entrada mínima tal como se almacena (para el verificador puro). */
+export interface StoredAuditEntry {
+  id: string;
+  userId: string;
+  action: string;
+  sessionId?: string | null;
+  targetType?: string | null;
+  targetId?: string | null;
+  result: string;
+  meta?: unknown;
+  deviceFingerprintHash?: string | null;
+  ipHash?: string | null;
+  createdAtIso: string;
+  prevHash: string | null;
+  entryHash: string;
+}
+
+/** F6-03 — Verificación pura de la cadena: recalcula entryHash con
+ * canonicalAuditEntry + SHA-256 y detecta cualquier manipulación (cambio de
+ * meta, resultado, orden o borrado). Devuelve el primer id inválido. */
+export function verifyStoredChain(entries: StoredAuditEntry[]): { valid: boolean; brokenAtId: string | null; checked: number } {
+  let prevHash: string | null = null;
+  for (const entry of entries) {
+    if (entry.prevHash !== prevHash || computeEntryHash(prevHash, entry) !== entry.entryHash) {
+      return { valid: false, brokenAtId: entry.id, checked: entries.indexOf(entry) + 1 };
+    }
+    prevHash = entry.entryHash;
+  }
+  return { valid: true, brokenAtId: null, checked: entries.length };
+}

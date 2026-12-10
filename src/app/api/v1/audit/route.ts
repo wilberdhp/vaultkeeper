@@ -23,8 +23,19 @@ export async function GET(request: Request): Promise<Response> {
     }
     const limitParam = Number(url.searchParams.get("limit") ?? "50");
     const take = Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 50, 1), 200);
+    // F6-03 — Filtros por fecha (ISO), acción y tipo de objetivo.
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    const action = url.searchParams.get("action");
+    const targetType = url.searchParams.get("targetType");
     const entries = await prisma.securityAudit.findMany({
-      where: { userId: authContext.userId },
+      where: {
+        userId: authContext.userId,
+        ...(from !== null && from !== "" ? { createdAt: { gte: new Date(from) } } : {}),
+        ...(to !== null && to !== "" ? { createdAt: { lte: new Date(to) } } : {}),
+        ...(action !== null && action !== "" ? { action: action as AuditActionName } : {}),
+        ...(targetType !== null && targetType !== "" ? { targetType } : {}),
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take,
     });
