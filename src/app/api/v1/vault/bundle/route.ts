@@ -34,6 +34,7 @@ export async function GET(): Promise<Response> {
         categories: { orderBy: { sortOrder: "asc" } },
         folders: { orderBy: { createdAt: "asc" } },
         tags: { orderBy: { nameEnc: "asc" } },
+        projects: { orderBy: { createdAt: "asc" } },
         versions: { orderBy: { createdAt: "desc" } },
       },
     });
@@ -64,6 +65,7 @@ export async function GET(): Promise<Response> {
         favorite: item.favorite,
         categoryId: item.categoryId,
         folderId: item.folderId,
+        projectId: item.projectId,
         tagIds: item.tags.map((join) => join.tagId),
         keyId: item.keyId,
         lastPasswordChange: item.lastPasswordChange?.toISOString() ?? null,
@@ -99,7 +101,11 @@ export async function GET(): Promise<Response> {
         keyId: version.keyId,
         createdAt: version.createdAt.toISOString(),
       })),
-      projects: [],
+      projects: vault.projects.map((project) => ({
+        id: project.id,
+        nameEnc: project.nameEnc,
+        createdAt: project.createdAt.toISOString(),
+      })),
       envVars: [],
     };
     return jsonOk(bundle);

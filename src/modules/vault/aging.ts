@@ -25,7 +25,7 @@ function effectivePasswordDate(item: VaultItemDecrypted): number {
   return (item.lastPasswordChange ?? item.createdAt).getTime();
 }
 
-export function dashboardIndicators(items: VaultItemDecrypted[]): DashboardIndicators {
+export function dashboardIndicators(items: VaultItemDecrypted[], projectCount = 0): DashboardIndicators {
   const now = Date.now();
   const byType = (t: ItemType) => items.filter((i) => i.itemType === t && !i.deleted).length;
   const stale = items.filter((item) => {
@@ -44,7 +44,7 @@ export function dashboardIndicators(items: VaultItemDecrypted[]): DashboardIndic
     techCredentials: byType("TECH_CREDENTIAL"),
     sshKeys: byType("SSH_KEY"),
     envVariables: 0,
-    projects: 0,
+    projects: projectCount,
     stalePasswords: stale.length,
     favorites: items.filter((i) => i.favorite && !i.deleted).length,
   };

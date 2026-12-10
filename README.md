@@ -4,15 +4,17 @@ Gestor personal de contraseñas y secretos digitales (aplicación web de propiet
 
 ## Estado
 
-**Fase 3 — Analizador: completada (código).** Sobre Fases 1–2 se añade la sección Analizador: motor zxcvbn-ts 100 % local (sin peticiones de red durante el análisis) enriquecido con el diccionario español vendido (8192 palabras) porque el paquete oficial `language-es` no existe; feedback íntegramente traducido a es/en (16 avisos + 14 sugerencias); simulador educativo de ataques con los 4 escenarios estándar; y detección de filtraciones HIBP con k-anonymity (SHA-1 local, solo viajan 5 caracteres por un proxy autenticado con `Add-Padding`, comparación local del sufijo, consentimiento explícito y auditoría `BREACH_CHECK`).
+**Fase 4 — Secrets Manager y Centro de Seguridad: completada (código).** Sobre Fases 1–3 se añaden: los secretos técnicos (API keys, tokens, credenciales técnicas, SSH y notas) con los campos §9 completos (proveedor, entorno, permisos, scopes — expiración y rotación viajan como metadata del item desde F0), validados con Zod por tipo y retrocompatibles; la página Secrets Manager con búsqueda, filtros y estados; el módulo de alertas puro (expiración ≤30 d, rotación >90 d, reutilizadas por valor, viejos) con score de bóveda 0–100 calculado en cliente; el Centro de Seguridad con score, desglose de factores y auditoría de configuración; el enlace secreto↔proyecto con FK `projectId`, API de proyectos cifrada (AAD de colección, no-vacío al borrar) y el gráfico «Secretos por proyecto» en el Dashboard.
 
-Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **67/67 pruebas unitarias** (puerta criptográfica, generadores, bóveda y analizador) y `next build` completo.
+Verificado en desarrollo: `tsc --noEmit` limpio, ESLint sin errores, **87/87 pruebas unitarias** y `next build` completo.
 
 Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar») y ejecutar `npx prisma migrate deploy` para aplicar las migraciones 1–3.
 
 ## Fases anteriores
 
-**Fase 2 — Dashboard y Mi Bóveda (completada):** layout con sidebar colapsable e i18n es/en, dashboard con 10 indicadores reales + 4 gráficos Recharts, CRUD completo de Mi Bóveda con los 6 tipos de registro (cifrado cliente con sobre v1 + AAD por registro), versionado con diff y restauración, papelera de 24 h con purga automática, visor seguro (revelar/copiar auditados, autolimpieza del portapapeles), filtros y búsqueda local, gestor de categorías/carpetas con regla de no-vacío, y generadores de contraseñas y passphrases ES/EN con diccionarios reales verificados (EN: EFF Large, 7776 palabras; ES: diceware español, 8192 palabras = 2^13 — fuentes y licencias en `scripts/build-dictionaries.mjs`).
+**Fase 3 — Analizador (completada):** motor zxcvbn-ts 100 % local enriquecido con el diccionario español vendido (8192 palabras) porque el paquete oficial `language-es` no existe; feedback íntegramente traducido a es/en (16 avisos + 14 sugerencias); simulador educativo de ataques con los 4 escenarios estándar; y detección de filtraciones HIBP con k-anonymity (SHA-1 local, solo viajan 5 caracteres por un proxy autenticado con `Add-Padding`, comparación local del sufijo, consentimiento explícito y auditoría `BREACH_CHECK`).
+
+**Fase 2 — Dashboard y Mi Bóveda (completada):** layout con sidebar colapsable e i18n es/en, dashboard con indicadores reales + gráficos Recharts, CRUD completo de Mi Bóveda con los 6 tipos de registro (cifrado cliente con sobre v1 + AAD por registro), versionado con diff y restauración, papelera de 24 h con purga automática, visor seguro (revelar/copiar auditados, autolimpieza del portapapeles), filtros y búsqueda local, gestor de categorías/carpetas con regla de no-vacío, y generadores de contraseñas y passphrases ES/EN con diccionarios reales verificados (EN: EFF Large, 7776 palabras; ES: diceware español, 8192 palabras = 2^13 — fuentes y licencias en `scripts/build-dictionaries.mjs`).
 
 ## Cómo ejecutar (desarrollo)
 

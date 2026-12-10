@@ -22,6 +22,7 @@ function makeItem(overrides: Partial<VaultItemDecrypted> & { itemType: ItemType;
     favorite: overrides.favorite ?? false,
     categoryId: overrides.categoryId ?? null,
     folderId: overrides.folderId ?? null,
+    projectId: overrides.projectId ?? null,
     tagIds: overrides.tagIds ?? [],
     lastPasswordChange: overrides.lastPasswordChange ?? null,
     expiresAt: overrides.expiresAt ?? null,

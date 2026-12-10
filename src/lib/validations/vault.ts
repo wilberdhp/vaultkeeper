@@ -50,6 +50,8 @@ export const createItemSchema = z.object({
   favorite: z.boolean().default(false),
   categoryId: z.string().min(1).max(40).nullable().optional(),
   folderId: z.string().min(1).max(40).nullable().optional(),
+  // F4-05: enlace secreto ↔ proyecto (FK real a Project, F4 puente de F5-01).
+  projectId: z.string().min(1).max(40).nullable().optional(),
   tagIds: z.array(z.string().min(1).max(40)).max(20).default([]),
   expiresAt: z.string().datetime().nullable().optional(),
   lastPasswordChange: z.string().datetime().nullable().optional(),

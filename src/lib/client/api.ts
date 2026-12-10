@@ -84,12 +84,14 @@ export interface NamedCollectionBody {
   color?: string | null;
 }
 
-function collectionUrl(kind: "categories" | "folders" | "tags", id?: string): string {
+type CollectionKind = "categories" | "folders" | "tags" | "projects";
+
+function collectionUrl(kind: CollectionKind, id?: string): string {
   return id === undefined ? `/api/v1/${kind}` : `/api/v1/${kind}/${id}`;
 }
 
 export function createCollection(
-  kind: "categories" | "folders" | "tags",
+  kind: CollectionKind,
   body: NamedCollectionBody,
 ): Promise<{ id: string }> {
   return request<{ id: string }>(collectionUrl(kind), {
@@ -100,7 +102,7 @@ export function createCollection(
 }
 
 export function updateCollection(
-  kind: "categories" | "folders" | "tags",
+  kind: CollectionKind,
   id: string,
   body: Omit<NamedCollectionBody, "id">,
 ): Promise<{ ok: true }> {
@@ -111,7 +113,7 @@ export function updateCollection(
   });
 }
 
-export function deleteCollection(kind: "categories" | "folders" | "tags", id: string): Promise<{ ok: true }> {
+export function deleteCollection(kind: CollectionKind, id: string): Promise<{ ok: true }> {
   return request<{ ok: true }>(collectionUrl(kind, id), { method: "DELETE" });
 }
 

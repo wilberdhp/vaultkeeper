@@ -48,6 +48,16 @@ export function Charts() {
     c.systemKey !== null ? t(`cat.${c.systemKey}`) : (c.name ?? "—"),
   );
 
+  // F4-05 — Secretos por proyecto (items con projectId asignado).
+  const projects = useVaultStore((s) => s.projects);
+  const byProject = projects
+    .map((project) => ({
+      name: project.name,
+      count: items.filter((i) => !i.deleted && i.projectId === project.id).length,
+    }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
+
   const hasData = items.filter((i) => !i.deleted).length > 0;
 
   return (
@@ -111,6 +121,21 @@ export function Charts() {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+      </ChartCard>
+      <ChartCard title={t("dash.chart.byProject")}>
+        {byProject.length === 0 ? (
+          <p className="vk-muted text-sm">{t("dash.noData")}</p>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={byProject} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1f2a44" />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="count" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </ChartCard>
     </div>
   );

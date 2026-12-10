@@ -7,6 +7,7 @@ import type { VaultMeta, VersionDto } from "@/types/vault";
 import type {
   DecryptedCategory,
   DecryptedFolder,
+  DecryptedProject,
   DecryptedTag,
   VaultItemDecrypted,
 } from "./vault-types";
@@ -27,6 +28,7 @@ interface VaultState {
   categories: DecryptedCategory[];
   folders: DecryptedFolder[];
   tags: DecryptedTag[];
+  projects: DecryptedProject[];
   /** Versiones SIN descifrar (se abren bajo demanda en el historial). */
   versions: VersionDto[];
   corruptCount: number;
@@ -45,6 +47,7 @@ const emptyData = {
   categories: [] as DecryptedCategory[],
   folders: [] as DecryptedFolder[],
   tags: [] as DecryptedTag[],
+  projects: [] as DecryptedProject[],
   versions: [] as VersionDto[],
   corruptCount: 0,
 };
@@ -76,6 +79,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
         categories: hydrated.categories,
         folders: hydrated.folders,
         tags: hydrated.tags,
+        projects: hydrated.projects,
         versions: bundle.versions,
         corruptCount: hydrated.corruptCount,
         hydrated: true,

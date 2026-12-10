@@ -28,6 +28,8 @@ export interface ItemDto {
   favorite: boolean;
   categoryId: string | null;
   folderId: string | null;
+  /** F4-05: enlace secreto ↔ proyecto. */
+  projectId: string | null;
   tagIds: string[];
   keyId: string;
   lastPasswordChange: string | null;
@@ -57,6 +59,13 @@ export interface TagDto {
   color: string | null;
 }
 
+/** F4-05 — Proyecto (nombre cifrado). El CRUD completo llega en F5-01. */
+export interface ProjectDto {
+  id: string;
+  nameEnc: string;
+  createdAt: string;
+}
+
 export interface VersionDto {
   id: string;
   vaultItemId: string;
@@ -77,7 +86,7 @@ export interface VaultBundle {
   folders: FolderDto[];
   tags: TagDto[];
   versions: VersionDto[];
-  projects: unknown[];
+  projects: ProjectDto[];
   envVars: unknown[];
 }
 

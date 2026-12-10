@@ -19,9 +19,10 @@ const STATUS_ITEMS: { done: boolean; es: string; en: string }[] = [
   { done: true, es: "CRUD de Mi Bóveda con cifrado, versionado y papelera de 24 h", en: "Vault CRUD with encryption, versioning and 24 h trash" },
   { done: true, es: "Generador de contraseñas y passphrases ES/EN con entropía medida", en: "Password & ES/EN passphrase generators with measured entropy" },
   { done: true, es: "Auditoría append-only con cadena de hashes verificable", en: "Append-only audit log with verifiable hash chain" },
-  { done: false, es: "Analizador zxcvbn y HIBP (k-anonymity): Fase 3", en: "zxcvbn analyzer and HIBP (k-anonymity): Phase 3" },
-  { done: false, es: "Centro de Seguridad completo: Fase 4", en: "Full Security Center: Phase 4" },
-  { done: false, es: "Secrets Manager (API keys, SSH, .env): Fase 5", en: "Secrets Manager (API keys, SSH, .env): Phase 5" },
+  { done: true, es: "Analizador zxcvbn 100 % local, simulador de ataques y HIBP (k-anonymity)", en: "Fully local zxcvbn analyzer, attack simulator and HIBP (k-anonymity)" },
+  { done: true, es: "Secrets Manager: campos §9, proyectos, alertas de expiración/rotación", en: "Secrets Manager: §9 fields, projects, expiry/rotation alerts" },
+  { done: true, es: "Centro de Seguridad: score, reutilizadas/débiles/viejas y configuración", en: "Security Center: score, reused/weak/stale secrets and configuration" },
+  { done: false, es: "Environment Manager (proyectos completos, entornos, variables .env): Fase 5", en: "Environment Manager (full projects, environments, .env variables): Phase 5" },
 ];
 
 export default function DashboardPage() {

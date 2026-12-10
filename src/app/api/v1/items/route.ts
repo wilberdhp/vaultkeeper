@@ -25,7 +25,7 @@ export async function POST(request: Request): Promise<Response> {
     const body = createItemSchema.parse(await request.json());
 
     // Referencias deben pertenecer a la bóveda.
-    const invalidRef = await validateReferences(vaultContext.vault.id, body.categoryId, body.folderId, body.tagIds);
+    const invalidRef = await validateReferences(vaultContext.vault.id, body.categoryId, body.folderId, body.projectId, body.tagIds);
     if (invalidRef !== null) return jsonError(400, invalidRef);
 
     const titleError = validateDataEnvelope(
@@ -58,6 +58,7 @@ export async function POST(request: Request): Promise<Response> {
           favorite: body.favorite,
           categoryId: body.categoryId ?? null,
           folderId: body.folderId ?? null,
+          projectId: body.projectId ?? null,
           keyId: vaultContext.activeKeyId,
           lastPasswordChange: body.lastPasswordChange ? new Date(body.lastPasswordChange) : null,
           expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
@@ -83,6 +84,7 @@ async function validateReferences(
   vaultId: string,
   categoryId: string | null | undefined,
   folderId: string | null | undefined,
+  projectId: string | null | undefined,
   tagIds: string[],
 ): Promise<string | null> {
   if (categoryId !== undefined && categoryId !== null) {
@@ -92,6 +94,10 @@ async function validateReferences(
   if (folderId !== undefined && folderId !== null) {
     const folder = await prisma.folder.findFirst({ where: { id: folderId, vaultId } });
     if (!folder) return "FOLDER_NOT_FOUND";
+  }
+  if (projectId !== undefined && projectId !== null) {
+    const project = await prisma.project.findFirst({ where: { id: projectId, vaultId } });
+    if (!project) return "PROJECT_NOT_FOUND";
   }
   if (tagIds.length > 0) {
     const tags = await prisma.tag.findMany({ where: { id: { in: tagIds }, vaultId }, select: { id: true } });

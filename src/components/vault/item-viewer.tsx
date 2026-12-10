@@ -18,6 +18,7 @@ export function ItemViewer({ itemId }: { itemId: string }) {
   const categories = useVaultStore((s) => s.categories);
   const folders = useVaultStore((s) => s.folders);
   const tags = useVaultStore((s) => s.tags);
+  const projects = useVaultStore((s) => s.projects);
   const refresh = useVaultStore((s) => s.refresh);
 
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
@@ -30,6 +31,8 @@ export function ItemViewer({ itemId }: { itemId: string }) {
 
   const category = categories.find((c) => c.id === item.categoryId);
   const folder = folders.find((f) => f.id === item.folderId);
+  // F4-05: proyecto asociado (nombre descifrado en memoria).
+  const project = projects.find((p) => p.id === item.projectId);
   const itemTags = tags.filter((tag) => item.tagIds.includes(tag.id));
 
   function toggleReveal(key: string): void {
@@ -72,6 +75,7 @@ export function ItemViewer({ itemId }: { itemId: string }) {
             {t(`type.${item.itemType}`)}
             {category !== undefined && ` · ${category.systemKey !== null ? t(`cat.${category.systemKey}`) : category.name}`}
             {folder !== undefined && ` · ${folder.name}`}
+            {project !== undefined && ` · ${t("field.project")}: ${project.name}`}
             {" · "}
             {t("field.lastPasswordChange")}:{" "}
             {item.lastPasswordChange !== null
@@ -120,8 +124,10 @@ export function ItemViewer({ itemId }: { itemId: string }) {
 
       <div className="flex flex-col gap-3">
         {fieldSpecs[item.itemType as ItemType].map((spec) => {
-          const value = String(item.payload[spec.key] ?? "");
-          if (value === "") return null;
+          const raw = String(item.payload[spec.key] ?? "");
+          if (raw === "") return null;
+          // Los selects §9 se muestran traducidos (env.PROD → Producción…).
+          const value = spec.type === "select" ? t(`env.${raw}`) : raw;
           const isSensitive = spec.sensitive;
           const shown = !isSensitive || revealed.has(spec.key);
           const isLong = value.length > 80;

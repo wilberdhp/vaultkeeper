@@ -1,17 +1,18 @@
-// F2-10 — Lógica compartida de categorías/carpetas/etiquetas en el servidor.
-// Reglas: categorías de sistema protegidas; no-vacío al eliminar (SEC-13/A2).
+// F2-10 — Lógica compartida de categorías/carpetas/etiquetas/proyectos en el
+// servidor. Reglas: categorías de sistema protegidas; no-vacío al eliminar (SEC-13/A2).
 import { prisma } from "@/lib/prisma";
 import type { AuthenticatedContext } from "@/lib/session";
 import { getVaultContext, validateDataEnvelope } from "@/lib/vault-server";
 import { aadForItem } from "@/modules/crypto/aad";
 import type { Envelope } from "@/modules/crypto/envelope";
 
-export type CollectionKind = "categories" | "folders" | "tags";
+export type CollectionKind = "categories" | "folders" | "tags" | "projects";
 
 export const COLLECTION_PREFIX: Record<CollectionKind, string> = {
   categories: "cat",
   folders: "folder",
   tags: "tag",
+  projects: "proj",
 };
 
 export interface CollectionResult {
@@ -51,6 +52,8 @@ export async function createCollection(
     });
   } else if (kind === "folders") {
     await prisma.folder.create({ data: { id, vaultId: vaultContext.vault.id, nameEnc: nameJson } });
+  } else if (kind === "projects") {
+    await prisma.project.create({ data: { id, vaultId: vaultContext.vault.id, nameEnc: nameJson } });
   } else {
     await prisma.tag.create({ data: { id, vaultId: vaultContext.vault.id, nameEnc: nameJson, color: color ?? null } });
   }
@@ -77,6 +80,10 @@ export async function updateCollection(
     const folder = await prisma.folder.findFirst({ where: { id, vaultId: vaultContext.vault.id } });
     if (!folder) return { error: { status: 404, code: "NOT_FOUND" } };
     await prisma.folder.update({ where: { id }, data: { nameEnc: nameJson } });
+  } else if (kind === "projects") {
+    const project = await prisma.project.findFirst({ where: { id, vaultId: vaultContext.vault.id } });
+    if (!project) return { error: { status: 404, code: "NOT_FOUND" } };
+    await prisma.project.update({ where: { id }, data: { nameEnc: nameJson } });
   } else {
     const tag = await prisma.tag.findFirst({ where: { id, vaultId: vaultContext.vault.id } });
     if (!tag) return { error: { status: 404, code: "NOT_FOUND" } };
@@ -107,6 +114,12 @@ export async function deleteCollection(
     const folder = await prisma.folder.findFirst({ where: { id, vaultId: vaultContext.vault.id } });
     if (!folder) return { error: { status: 404, code: "NOT_FOUND" } };
     await prisma.folder.delete({ where: { id } });
+  } else if (kind === "projects") {
+    const count = await prisma.vaultItem.count({ where: { projectId: id, vaultId: vaultContext.vault.id } });
+    if (count > 0) return { error: { status: 409, code: "IN_USE" } };
+    const project = await prisma.project.findFirst({ where: { id, vaultId: vaultContext.vault.id } });
+    if (!project) return { error: { status: 404, code: "NOT_FOUND" } };
+    await prisma.project.delete({ where: { id } });
   } else {
     const count = await prisma.vaultItemTag.count({ where: { tagId: id, item: { vaultId: vaultContext.vault.id } } });
     if (count > 0) return { error: { status: 409, code: "IN_USE" } };

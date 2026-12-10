@@ -38,6 +38,7 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
   const categories = useVaultStore((s) => s.categories);
   const folders = useVaultStore((s) => s.folders);
   const tags = useVaultStore((s) => s.tags);
+  const projects = useVaultStore((s) => s.projects);
   const refresh = useVaultStore((s) => s.refresh);
 
   const existing = mode === "edit" && itemId !== undefined ? items.find((i) => i.id === itemId) : undefined;
@@ -49,6 +50,10 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
   const [categoryId, setCategoryId] = useState<string>(existing?.categoryId ?? "");
   const [folderId, setFolderId] = useState<string>(existing?.folderId ?? "");
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(existing?.tagIds ?? []);
+  // F4-05: enlace secreto ↔ proyecto (FK real).
+  const [projectId, setProjectId] = useState<string>(existing?.projectId ?? "");
+  const [newProjectName, setNewProjectName] = useState("");
+  const [creatingProject, setCreatingProject] = useState(false);
   const [expiresAt, setExpiresAt] = useState<string>(
     existing?.expiresAt !== null && existing?.expiresAt !== undefined ? existing.expiresAt.toISOString().slice(0, 10) : "",
   );
@@ -61,6 +66,29 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
 
   function setField(key: string, value: string | number): void {
     setPayload((prev) => ({ ...prev, [key]: value }));
+  }
+
+  /** Selects: el valor vacío elimina la clave (los enums §9 son opcionales). */
+  function setEnumField(key: string, value: string): void {
+    setPayload((prev) => {
+      const next = { ...prev };
+      if (value === "") delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  }
+
+  async function addProject(): Promise<void> {
+    const name = newProjectName.trim();
+    if (name === "" || dataKey === null || keyId === null || meta === null) return;
+    const id = crypto.randomUUID();
+    const aad = aadForItem({ vaultId: meta.vaultId, recordId: `proj:${id}` });
+    const envelope = await encryptToEnvelope(dataKey, name, aad, keyId);
+    await createCollection("projects", { id, nameEnc: serializeEnvelope(envelope) });
+    setNewProjectName("");
+    setCreatingProject(false);
+    await refresh();
+    setProjectId(id);
   }
 
   function generateInto(key: string): void {
@@ -93,7 +121,10 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
       setError(t("form.titleRequired"));
       return;
     }
-    const parsed = payloadSchemas[itemType].safeParse(payload);
+    // Los selects §9 con valor vacío se eliminan: los enums son opcionales.
+    const normalized: ItemPayload = { ...payload };
+    if (normalized.environment === "") delete normalized.environment;
+    const parsed = payloadSchemas[itemType].safeParse(normalized);
     if (!parsed.success) {
       setError(t("form.payloadInvalid"));
       return;
@@ -103,7 +134,7 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
       const id = mode === "create" ? crypto.randomUUID() : (itemId as string);
       const aad = aadForItem({ vaultId: meta.vaultId, recordId: id });
       const titleEnc = await encryptToEnvelope(dataKey, trimmedTitle, aad, keyId);
-      const payloadEnc = await encryptToEnvelope(dataKey, JSON.stringify(payload), aad, keyId);
+      const payloadEnc = await encryptToEnvelope(dataKey, JSON.stringify(normalized), aad, keyId);
 
       // F2-06: rastreo de rotación — si el campo contraseña cambió, se fecha.
       const passwordField = passwordFields[itemType];
@@ -120,6 +151,7 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
         favorite,
         categoryId: categoryId === "" ? null : categoryId,
         folderId: folderId === "" ? null : folderId,
+        projectId: projectId === "" ? null : projectId,
         tagIds: selectedTagIds,
         expiresAt: expiresAt === "" ? null : new Date(expiresAt).toISOString(),
         lastPasswordChange,
@@ -187,6 +219,19 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
               value={String(payload[spec.key] ?? "")}
               onChange={(e) => setField(spec.key, e.target.value)}
             />
+          ) : spec.type === "select" ? (
+            <select
+              className="vk-input"
+              value={String(payload[spec.key] ?? "")}
+              onChange={(e) => setEnumField(spec.key, e.target.value)}
+            >
+              <option value="">—</option>
+              {(spec.options ?? []).map((option) => (
+                <option key={option} value={option}>
+                  {t(`env.${option}`)}
+                </option>
+              ))}
+            </select>
           ) : (
             <div className="flex gap-2">
               <input
@@ -230,6 +275,38 @@ export function ItemForm({ mode, itemId, initialType }: ItemFormProps) {
             ))}
           </select>
         </label>
+        {/* F4-05: enlace secreto ↔ proyecto */}
+        <label className="flex flex-col gap-1 text-sm">
+          {t("field.project")} <span className="vk-muted text-xs">({t("common.optional")})</span>
+          <select className="vk-input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">—</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {creatingProject ? (
+          <div className="flex gap-2">
+            <input
+              className="vk-input"
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder={t("project.newName")}
+            />
+            <button type="button" className="vk-btn-primary whitespace-nowrap text-sm" disabled={newProjectName.trim() === ""} onClick={() => void addProject()}>
+              {t("common.save")}
+            </button>
+            <button type="button" className="vk-btn-ghost whitespace-nowrap text-sm" onClick={() => setCreatingProject(false)}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="vk-btn-ghost text-sm" onClick={() => setCreatingProject(true)}>
+            {t("project.create")}
+          </button>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
           {t("field.favorite")}

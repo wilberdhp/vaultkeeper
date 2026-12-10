@@ -8,6 +8,7 @@ import type { VaultBundle } from "@/types/vault";
 import type {
   DecryptedCategory,
   DecryptedFolder,
+  DecryptedProject,
   DecryptedTag,
   VaultItemDecrypted,
 } from "@/stores/vault-types";
@@ -17,6 +18,7 @@ export interface HydratedVaultData {
   categories: DecryptedCategory[];
   folders: DecryptedFolder[];
   tags: DecryptedTag[];
+  projects: DecryptedProject[];
   /** Registros que no pudieron descifrarse (dañados o AAD incorrecto). */
   corruptCount: number;
 }
@@ -40,6 +42,7 @@ export async function hydrateBundle(bundle: VaultBundle, dataKey: CryptoKey): Pr
         favorite: dto.favorite,
         categoryId: dto.categoryId,
         folderId: dto.folderId,
+        projectId: dto.projectId,
         tagIds: dto.tagIds,
         lastPasswordChange: dto.lastPasswordChange ? new Date(dto.lastPasswordChange) : null,
         expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
@@ -94,6 +97,18 @@ export async function hydrateBundle(bundle: VaultBundle, dataKey: CryptoKey): Pr
     }
   }
 
+  // F4-05 — Proyectos (nombre cifrado; AAD con el prefijo «proj» de colecciones).
+  const projects: DecryptedProject[] = [];
+  for (const dto of bundle.projects) {
+    try {
+      const aad = aadForItem({ vaultId, recordId: `proj:${dto.id}` });
+      const name = await decryptFromEnvelope(dataKey, parseEnvelope(dto.nameEnc), aad);
+      projects.push({ id: dto.id, name, createdAt: new Date(dto.createdAt) });
+    } catch {
+      corruptCount += 1;
+    }
+  }
+
   items.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
-  return { items, categories, folders, tags, corruptCount };
+  return { items, categories, folders, tags, projects, corruptCount };
 }

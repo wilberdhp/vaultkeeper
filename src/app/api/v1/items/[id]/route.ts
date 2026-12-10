@@ -45,6 +45,10 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
       const folder = await prisma.folder.findFirst({ where: { id: body.folderId, vaultId: vaultContext.vault.id } });
       if (!folder) return jsonError(400, "FOLDER_NOT_FOUND");
     }
+    if (body.projectId !== undefined && body.projectId !== null) {
+      const project = await prisma.project.findFirst({ where: { id: body.projectId, vaultId: vaultContext.vault.id } });
+      if (!project) return jsonError(400, "PROJECT_NOT_FOUND");
+    }
     if (body.tagIds.length > 0) {
       const tags = await prisma.tag.findMany({
         where: { id: { in: body.tagIds }, vaultId: vaultContext.vault.id },
@@ -82,6 +86,7 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
           favorite: body.favorite,
           categoryId: body.categoryId ?? null,
           folderId: body.folderId ?? null,
+          projectId: body.projectId ?? null,
           lastPasswordChange: body.lastPasswordChange ? new Date(body.lastPasswordChange) : existing.lastPasswordChange,
           expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
           tags: { deleteMany: {}, create: body.tagIds.map((tagId) => ({ tagId })) },
