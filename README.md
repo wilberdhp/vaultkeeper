@@ -4,9 +4,23 @@ Gestor personal de contraseñas y secretos digitales (aplicación web de propiet
 
 ## Estado
 
-**Fase 0 — Análisis y arquitectura: completada.** No hay código de aplicación todavía; este directorio contiene la documentación de arquitectura aprobatoria antes de iniciar la Fase 1 (fundamentos y motor criptográfico).
+**Fase 1 — Fundamentos: completada (código).** Scaffolding Next.js 15 + TypeScript estricto, esquema Prisma con migración inicial, autenticación better-auth con Argon2id en servidor, motor criptográfico cliente (sobre v1, Argon2id en Web Worker, AAD, CSPRNG sin sesgo), flujos `/setup` → `/unlock`, cambio de contraseña maestra, regeneración de clave de recuperación y auditoría con cadena de hashes. Verificado en desarrollo: `tsc --noEmit` limpio, `next build` completo, ESLint sin errores y **25/25 pruebas unitarias de la puerta criptográfica (C-01…C-05, C-11)**.
 
-## Documentación (Fase 0)
+Pendiente del entorno del desarrollador: pruebas de integración/e2e con PostgreSQL real (ver «Cómo ejecutar»).
+
+## Cómo ejecutar (desarrollo)
+
+```bash
+cp .env.example .env            # completa DATABASE_URL y BETTER_AUTH_SECRET
+docker compose up -d            # PostgreSQL 16
+npm install
+npx prisma migrate deploy       # aplica prisma/migrations
+npm run dev                     # http://localhost:3000 → /setup (primer arranque)
+npm test                        # puerta criptográfica (Vitest)
+npm run bench:kdf               # benchmark Argon2id
+```
+
+## Documentación
 
 | Documento | Contenido |
 |---|---|

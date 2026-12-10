@@ -381,7 +381,9 @@ model VaultKey {
   id            String    @id @default(cuid())
   vaultId       String
   vault         Vault     @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  keyId         String    @unique   // identificador público de la VDK (aparece en sobres)
+  keyId         String    // identificador público de la VDK (aparece en sobres);
+                          // NO es único: se repite entre envolturas PASSWORD/RECOVERY
+                          // e históricos RETIRED de la misma VDK (corrección aplicada en F1)
   keyType       KeyType
   status        KeyStatus @default(ACTIVE)
   wrapped       String    // sobre v1: { v, alg, kdf, nonce, ct, aad }
@@ -392,6 +394,7 @@ model VaultKey {
   lastUsedAt    DateTime?
 
   @@index([vaultId, keyType, status])
+  @@index([keyId])
 }
 
 model VaultItem {

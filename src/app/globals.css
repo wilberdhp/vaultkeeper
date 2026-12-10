@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Paleta del encargo (ARCHITECTURE.md §11) — tema oscuro por defecto. */
+:root {
+  --vk-bg: #0b1120;
+  --vk-surface: #111827;
+  --vk-panel: #172033;
+  --vk-primary: #2563eb;
+  --vk-primary-hover: #3b82f6;
+  --vk-success: #10b981;
+  --vk-warning: #f59e0b;
+  --vk-danger: #ef4444;
+  --vk-text: #f9fafb;
+  --vk-text-muted: #94a3b8;
+  --vk-border: #1f2a44;
+}
+
+html,
+body {
+  background-color: var(--vk-bg);
+  color: var(--vk-text);
+}
+
+body {
+  font-family: var(--font-geist-sans, system-ui, sans-serif);
+}
+
+/* Utilidades de la paleta usadas por los componentes de Fase 1. */
+.vk-panel {
+  background-color: var(--vk-panel);
+  border: 1px solid var(--vk-border);
+}
+
+.vk-input {
+  width: 100%;
+  background-color: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  color: var(--vk-text);
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  outline: none;
+}
+
+.vk-input:focus {
+  border-color: var(--vk-primary);
+}
+
+.vk-btn-primary {
+  background-color: var(--vk-primary);
+  color: #ffffff;
+  border-radius: 0.5rem;
+  padding: 0.625rem 1rem;
+  font-weight: 600;
+}
+
+.vk-btn-primary:hover {
+  background-color: var(--vk-primary-hover);
+}
+
+.vk-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vk-muted {
+  color: var(--vk-text-muted);
+}
+
+.vk-danger {
+  color: var(--vk-danger);
+}

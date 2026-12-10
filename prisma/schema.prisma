@@ -1,0 +1,398 @@
+// VaultKeeper — esquema de base de datos (docs/DATABASE.md §5).
+// Los campos con sufijo Enc contienen sobres cifrados v1 (CRYPTOGRAPHY.md §4):
+// el servidor valida estructura pero nunca interpreta el contenido.
+//
+// Tablas user/session/account/verification: modelo de better-auth (ADR-04)
+// con hashing Argon2id personalizado (F1-04). Las tablas restantes son de
+// VaultKeeper.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── better-auth ─────────────────────────────────────────────────────────────
+
+model user {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+
+  vault       Vault?
+  sessions    session[]
+  accounts    account[]
+}
+
+model session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model account {
+  id                     String    @id
+  accountId              String
+  providerId             String
+  userId                 String
+  user                   user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken            String?
+  refreshToken           String?
+  idToken                String?
+  accessTokenExpiresAt   DateTime?
+  refreshTokenExpiresAt  DateTime?
+  scope                  String?
+  password               String?   // hash Argon2id de la contraseña de cuenta (F1-04)
+  createdAt              DateTime
+  updatedAt              DateTime
+}
+
+model verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+}
+
+// ─── Enums de VaultKeeper ────────────────────────────────────────────────────
+
+enum ItemType {
+  CREDENTIAL
+  API_KEY
+  TOKEN
+  TECH_CREDENTIAL
+  SSH_KEY
+  SECURE_NOTE
+}
+
+enum KeyType {
+  PASSWORD
+  RECOVERY
+}
+
+enum KeyStatus {
+  ACTIVE
+  RETIRED
+}
+
+enum EnvType {
+  LOCAL
+  DEVELOPMENT
+  TESTING
+  STAGING
+  PRODUCTION
+  CUSTOM
+}
+
+enum VarClassification {
+  SECRET
+  PUBLIC_CONFIG
+  INTERNAL_CONFIG
+  OPTIONAL
+}
+
+enum VarType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  MULTI_LINE
+  URL
+}
+
+enum VersionParent {
+  VAULT_ITEM
+  ENV_VARIABLE
+}
+
+enum ChangeReason {
+  CREATE
+  EDIT
+  DELETE
+  ROTATE
+  RESTORE
+}
+
+enum AuditAction {
+  LOGIN_SUCCESS
+  LOGIN_FAILURE
+  LOCKOUT
+  DEVICE_NEW
+  MASTER_PASSWORD_CHANGE
+  RECOVERY_USED
+  RECOVERY_REGENERATED
+  VAULT_LOCK
+  VAULT_UNLOCK
+  SETUP_COMPLETED
+  ITEM_CREATE
+  ITEM_UPDATE
+  ITEM_DELETE
+  ITEM_VERSION_RESTORE
+  SECRET_REVEALED
+  SECRET_COPIED
+  ENV_IMPORT
+  ENV_EXPORT
+  VAULT_EXPORT
+  VAULT_IMPORT
+  BACKUP_CREATE
+  BACKUP_RESTORE
+  SETTINGS_CHANGE
+  SESSION_REVOKE
+  KEY_ROTATE
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+}
+
+// ─── VaultKeeper ─────────────────────────────────────────────────────────────
+
+model Vault {
+  id               String    @id
+  userId           String    @unique
+  user             user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cryptoVersion    String    @default("1")
+  autoLockMinutes  Int       @default(5)
+  clipboardSeconds Int       @default(30)
+  lockedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  keys       VaultKey[]
+  items      VaultItem[]
+  categories Category[]
+  folders    Folder[]
+  tags       Tag[]
+  projects   Project[]
+  backups    Backup[]
+  versions   SecretVersion[]
+}
+
+model VaultKey {
+  id            String    @id @default(cuid())
+  vaultId       String
+  vault         Vault     @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  keyId         String    // identificador público de la VDK (aparece en los sobres);
+                          // se repite entre envolturas PASSWORD/RECOVERY e históricos RETIRED
+  keyType       KeyType
+  status        KeyStatus @default(ACTIVE)
+  wrapped       String    // sobre v1: { v, alg, kdf, nonce, ct, aad, keyId: null }
+  kdfParams     Json      // { alg, m, t, p, salt } — migrable (CRYPTOGRAPHY.md §10/§13)
+  cryptoVersion String    @default("1")
+  createdAt     DateTime  @default(now())
+  retiredAt     DateTime?
+  lastUsedAt    DateTime?
+
+  @@index([vaultId, keyType, status])
+  @@index([keyId])
+}
+
+model VaultItem {
+  id                 String    @id @default(cuid())
+  vaultId            String
+  vault              Vault     @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  itemType           ItemType
+  titleEnc           String    // sobre v1
+  payloadEnc         String    // sobre v1: JSON específico del tipo
+  favorite           Boolean   @default(false)
+  categoryId         String?
+  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  folderId           String?
+  folder             Folder?   @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  projectId          String?
+  project            Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  keyId              String
+  lastPasswordChange DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deleted            Boolean   @default(false) // papelera de 24 h (Fase 6)
+  deletedAt          DateTime?
+
+  tags     VaultItemTag[]
+  versions SecretVersion[]
+
+  @@index([vaultId, itemType])
+  @@index([vaultId, favorite])
+  @@index([categoryId])
+  @@index([folderId])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  vaultId   String
+  vault     Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  systemKey String?  // 'WEB_ACCOUNT', 'SOCIAL', … (categorías de sistema)
+  nameEnc   String?  // categorías personalizadas: sobre v1
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  items VaultItem[]
+
+  @@unique([vaultId, systemKey])
+}
+
+model Folder {
+  id        String   @id @default(cuid())
+  vaultId   String
+  vault     Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  nameEnc   String
+  createdAt DateTime @default(now())
+
+  items VaultItem[]
+}
+
+model Tag {
+  id      String  @id @default(cuid())
+  vaultId String
+  vault   Vault   @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  nameEnc String
+  color   String?
+
+  items VaultItemTag[]
+
+  @@index([vaultId])
+}
+
+model VaultItemTag {
+  itemId String
+  tagId  String
+
+  item VaultItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tag  Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, tagId])
+}
+
+model SecretVersion {
+  id           String        @id @default(cuid())
+  vaultId      String
+  vault        Vault         @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  parentType   VersionParent
+  vaultItemId  String?
+  vaultItem    VaultItem?    @relation(fields: [vaultItemId], references: [id], onDelete: Cascade)
+  envVarId     String?
+  envVar       EnvVariable?  @relation(fields: [envVarId], references: [id], onDelete: Cascade)
+  versionNo    Int
+  payloadEnc   String        // sobre v1: snapshot completo del registro
+  changeReason ChangeReason
+  keyId        String
+  createdAt    DateTime      @default(now())
+
+  @@index([vaultItemId, versionNo])
+  @@index([envVarId, versionNo])
+}
+
+model Project {
+  id             String   @id @default(cuid())
+  vaultId        String
+  vault          Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  nameEnc        String
+  descriptionEnc String?
+  repoUrlEnc     String?
+  techStackEnc   String?
+  pathEnc        String?
+  notesEnc       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  environments ProjectEnvironment[]
+  items        VaultItem[]
+
+  @@index([vaultId])
+}
+
+model ProjectEnvironment {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  envType       EnvType
+  customNameEnc String?  // solo para CUSTOM
+  createdAt     DateTime @default(now())
+
+  variables EnvVariable[]
+
+  @@unique([projectId, envType, customNameEnc])
+}
+
+model EnvVariable {
+  id             String             @id @default(cuid())
+  environmentId  String
+  environment    ProjectEnvironment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  nameEnc        String             // sobre v1
+  valueEnc       String             // sobre v1 (siempre cifrado, incluso no secretas)
+  descriptionEnc String?
+  varType        VarType            @default(STRING)
+  classification VarClassification  @default(SECRET)
+  required       Boolean            @default(false)
+  status         String             @default("ACTIVE") // ACTIVE | ARCHIVED
+  rotatedAt      DateTime?
+  keyId          String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  versions SecretVersion[]
+
+  @@index([environmentId])
+}
+
+model Device {
+  id              String   @id @default(cuid())
+  userId          String
+  fingerprintHash String   // SHA-256 de UA+plataforma normalizados
+  nameEnc         String
+  platform        String?
+  trusted         Boolean  @default(false)
+  firstSeenAt     DateTime @default(now())
+  lastSeenAt      DateTime @updatedAt
+
+  @@unique([userId, fingerprintHash])
+}
+
+model SecurityAudit {
+  id                    String      @id @default(cuid())
+  userId                String
+  action                AuditAction
+  sessionId             String?
+  targetType            String?     // 'vault' | 'vault_key' | 'session' | …
+  targetId              String?     // id, jamás contenido
+  result                AuditResult @default(SUCCESS)
+  meta                  Json?       // solo datos no sensibles
+  deviceFingerprintHash String?
+  ipHash                String?
+  prevHash              String?     // null en el primer registro
+  entryHash             String      // SHA-256(prevHash ‖ entrada canónica) — SEC-09
+  createdAt             DateTime
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@index([targetType, targetId])
+}
+
+model Backup {
+  id            String    @id @default(cuid())
+  vaultId       String
+  vault         Vault     @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  formatVersion String
+  itemCount     Int
+  byteSize      Int
+  checksum      String    // SHA-256 del archivo descargado (verificación local)
+  createdAt     DateTime  @default(now())
+  restoredAt    DateTime?
+}

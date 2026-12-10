@@ -229,7 +229,7 @@ El `keyId` de la VDK no cambia: los sobres de datos siguen siendo válidos. La c
 
 | Operación | Algoritmo | Parámetros v1 | Notas |
 |---|---|---|---|
-| Derivación (maestra y recuperación) | **Argon2id** (hash-wasm) | `m=47104 KiB (46 MiB), t=1, p=1`, sal aleatoria 128 bits | Configuración de referencia de OWASP Password Storage Cheat Sheet. Los parámetros viajan en cada `VaultKey`, así que una migración futura (p. ej. a `m=64 MiB, t=3` como segunda recomendación de RFC 9106) solo exige re-envolver. Se incluirá un benchmark en Fase 1 (tiempo objetivo ≈ 250–500 ms) y el resultado quedará documentado. |
+| Derivación (maestra y recuperación) | **Argon2id** (hash-wasm) | `m=47104 KiB (46 MiB), t=1, p=1`, sal aleatoria 128 bits | Configuración de referencia de OWASP Password Storage Cheat Sheet. Los parámetros viajan en cada `VaultKey`, así que una migración futura (p. ej. a `m=64 MiB, t=3` como segunda recomendación de RFC 9106) solo exige re-envolver. **Benchmark Fase 1 (F1-10, Node/WASM en máquina de desarrollo):** baseline 62 ms de media; alternativa RFC 9106 (`m=64 MiB, t=3, p=1`) 237 ms. Se mantiene el baseline del encargo; `scripts/bench-kdf.mjs` queda disponible para re-medir por entorno. |
 | Cifrado de contenido | **AES-256-GCM** (Web Crypto) | nonce 96 bits aleatorio por operación; etiqueta 128 bits; AAD por registro | Prohibido reutilizar nonce con la misma clave (ver análisis abajo). |
 | Hash de token de sesión | SHA-256 (Web Crypto) | — | Solo para no almacenar tokens en claro. |
 | Cadena de auditoría | SHA-256 encadenado | `entryHash = SHA-256(prevHash ‖ JSON canónico)` | Integridad del registro de eventos (SEC-09). |

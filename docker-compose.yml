@@ -1,0 +1,22 @@
+# PostgreSQL 16 para desarrollo local (docs/DEVELOPMENT.md F1-02).
+# Uso: docker compose up -d   |   DATABASE_URL en .env (ver .env.example)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vaultkeeper-db
+    environment:
+      POSTGRES_USER: vaultkeeper
+      POSTGRES_PASSWORD: vaultkeeper_dev
+      POSTGRES_DB: vaultkeeper
+    ports:
+      - "5432:5432"
+    volumes:
+      - vaultkeeper_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaultkeeper -d vaultkeeper"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  vaultkeeper_pgdata:

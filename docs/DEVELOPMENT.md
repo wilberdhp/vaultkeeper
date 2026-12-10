@@ -152,4 +152,10 @@ Pruebas transversales permanentes (18.5): ningún secreto en logs (sanitizador b
 ## 6. Estado actual
 
 - **Fase 0: completada** — arquitectura, modelo de amenazas, diseño criptográfico, modelo de datos y backlog entregados en `docs/`.
-- **Siguiente paso**: aprobación de la propuesta → arranque de Fase 1 (F1-01…F1-10) con su puerta criptográfica.
+- **Fase 1: completada (código)** — F1-01…F1-09 implementados y verificados en entorno de desarrollo:
+  - TypeScript estricto sin errores; `next build` de producción compila (13 rutas + middleware CSP).
+  - **Puerta criptográfica superada**: 25/25 pruebas unitarias (C-01…C-05, C-04 nonces, C-06 re-envoltura, C-07 recuperación, C-11 sesgo CSPRNG + cadena de auditoría).
+  - F1-04 resuelto por plan A: better-auth 1.7.30 permite `emailAndPassword.password.hash/verify` con Argon2id (hash-wasm).
+  - Benchmark Argon2id (F1-10) documentado en CRYPTOGRAPHY.md §10.
+  - **Pendiente del entorno del desarrollador** (este repositorio se verifica aquí sin Docker/PostgreSQL): pruebas de integración F1-03 contra Postgres real (`docker compose up -d && npm run db:migrate`), pruebas e2e Playwright C-09/C-10 (persistencia prohibida y maestra que nunca viaja) y el arranque manual de `/setup → /unlock`.
+- **Siguiente paso**: Fase 2 (F2-01…F2-10) — layout completo, dashboard con indicadores reales, CRUD de Mi Bóveda y generadores.
